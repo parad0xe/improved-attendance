@@ -3,7 +3,7 @@ import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
 import { createError, logWarning } from "../lib/log"
 import { formatMinutes, parseMinutes } from "../lib/time"
 import { getSchoolToday, type Attendance } from "../models/attendance"
-import type { MonthPlan, MonthTime } from "../models/month-plan/month-plan"
+import { getLoggedTotalMinutes, type MonthPlan, type MonthTime } from "../models/month-plan/month-plan"
 
 const SELECTORS = {
     main: "[data-slot='sidebar-inset'] main",
@@ -82,11 +82,11 @@ function isSameTime(a: MonthTime, b: MonthTime): boolean {
 
 /** Reads the times of the month, and renders the gap and the expected bar. */
 export class Page {
-    labels: Labels
+    private readonly labels: Labels
     /** The summary of the month. */
-    summaryElement: Element
+    private readonly summaryElement: Element
     /** The progress bar of the month. */
-    progressTrackElement: Element
+    private readonly progressTrackElement: Element
 
     /**
      * Finds the summary and the progress bar of the month.
@@ -206,7 +206,7 @@ export class Page {
         const expectedMinutes = plan.getExpectedMinutes(time.monthGoalMinutes)
         let expectedBarElement = this.progressTrackElement.querySelector<HTMLElement>(".improved-attendance-expected-bar")
 
-        const loggedTotalMinutes = time.loggedMonthMinutes + time.runningSessionMinutes
+        const loggedTotalMinutes = getLoggedTotalMinutes(time)
         if (time.loggedMonthMinutes >= plan.getGoalMinutes(time.monthGoalMinutes) || expectedMinutes <= loggedTotalMinutes) {
             expectedBarElement?.remove()
             return
@@ -264,7 +264,7 @@ export class Page {
      */
     private renderGapToday(gapContainerElement: Element, plan: MonthPlan, time: MonthTime): void {
         const { start, end } = plan.getExpectedRange(time.monthGoalMinutes)
-        const loggedTotalMinutes = time.loggedMonthMinutes + time.runningSessionMinutes
+        const loggedTotalMinutes = getLoggedTotalMinutes(time)
 
         let expectedMinutes = null
         if (loggedTotalMinutes < start) {

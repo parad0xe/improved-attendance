@@ -67,6 +67,14 @@ export interface MonthTime {
     isSessionRunning: boolean
 }
 
+/**
+ * Returns the time logged in the month, with the running session.
+ * @param time - the times of the month
+ */
+export function getLoggedTotalMinutes(time: MonthTime): number {
+    return time.loggedMonthMinutes + time.runningSessionMinutes
+}
+
 /** The plan of a month. */
 export class MonthPlan {
     year: number
@@ -91,7 +99,7 @@ export class MonthPlan {
      * @param year - the year of the month
      * @param monthIndex - 0 for January
      */
-    static getStorageKey(year: number, monthIndex: number): string {
+    private static getStorageKey(year: number, monthIndex: number): string {
         return `${PLAN_STORAGE_KEY}-${year}-${String(monthIndex + 1).padStart(2, "0")}`
     }
 
@@ -260,7 +268,7 @@ export class MonthPlan {
      */
     getRecommendedDailyMinutes(time: MonthTime, now = getSchoolToday()): number | null {
         const goalMinutes = this.getGoalMinutes(time.monthGoalMinutes, now)
-        const loggedMinutes = time.loggedMonthMinutes + time.runningSessionMinutes
+        const loggedMinutes = getLoggedTotalMinutes(time)
         const remainingDays = this.getRemainingDays(now)
         const manualMinutes = remainingDays
             .filter((plannedDay) => plannedDay.isManual)
@@ -316,8 +324,7 @@ export class MonthPlan {
      * @param now - the current date
      */
     getProjectedMinutes(time: MonthTime, now = getSchoolToday()): number {
-        const loggedTotalMinutes = time.loggedMonthMinutes + time.runningSessionMinutes
-        return loggedTotalMinutes + this.getRemainingTodayMinutes(time, now) + this.getRemainingPlannedMinutes(now)
+        return getLoggedTotalMinutes(time) + this.getRemainingTodayMinutes(time, now) + this.getRemainingPlannedMinutes(now)
     }
 
     /**
