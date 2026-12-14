@@ -10,9 +10,13 @@ const SELECTORS = {
     progressTrack: "[data-slot='sidebar-inset'] main div.mb-3 div:nth-of-type(2) div:nth-of-type(2)",
     loggedMonth: "[data-slot='sidebar-inset'] main div.mb-3 > div div:nth-of-type(2) span:nth-of-type(1)",
     monthGoal: "[data-slot='sidebar-inset'] main div.mb-3 > div div:nth-of-type(2) span:nth-of-type(3)",
-    timerParts: "[data-slot='sidebar-inset'] main div.mt-8 div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > div > span",
-    runningSession: "[data-slot='sidebar-inset'] main div.mt-8 div:nth-of-type(2) > div > div div > span:nth-of-type(1)",
-    loggedToday: "[data-slot='sidebar-inset'] main div.mt-8 div:nth-of-type(2) > div > div div > span:last-of-type",
+    daysContainer: "[data-slot='sidebar-inset'] main div.relative.mt-8 > div:nth-of-type(2)",
+    dayContainer: "[data-slot='sidebar-inset'] main div.relative.mt-8 > div:nth-of-type(2) > div.py-2 > div:nth-of-type(1)",
+    dayNumber: "[data-slot='sidebar-inset'] main div.relative.mt-8 > div:nth-of-type(2) > div.py-2 > div:nth-of-type(1) > span span:first-child",
+    // Inside a day container.
+    timerParts: ":scope > div > span",
+    runningSession: ":scope > div > span:nth-of-type(1)",
+    loggedToday: ":scope > div > span:last-of-type",
 }
 
 interface PageRenderOptions {
@@ -29,9 +33,10 @@ interface PageRenderOptions {
 /**
  * Returns the time shown by the element at `selector`, and whether it is found.
  * @param selector - the selector of an element that shows a time
+ * @param scopeElement - the element that holds the element at `selector`
  */
-function readTimeText(selector: string): [string, boolean] {
-    const element = document.querySelector(selector)
+function readTimeText(selector: string, scopeElement: ParentNode = document): [string, boolean] {
+    const element = scopeElement.querySelector(selector)
     if (!element) {
         return ["00:00", false]
     }
@@ -104,19 +109,34 @@ export class Page {
             throw new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_MONTH_GOAL_NOT_FOUND}`)
         }
 
-        const timerParts = document.querySelectorAll(SELECTORS.timerParts)
+        if (!document.querySelector(SELECTORS.daysContainer)) {
+            throw new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_DAY_LIST_NOT_FOUND}`)
+        }
+
+        const dayNumberElements = Array.from(document.querySelectorAll(SELECTORS.dayNumber))
+        const validDayNumberElements = dayNumberElements.filter((element) => /^\d{1,2}$/.test(element.textContent.trim()))
+        if (validDayNumberElements.length < dayNumberElements.length) {
+            console.warn(`${EXTENSION_NAME}: ${this.labels.WARNING_INVALID_DAYS}`)
+        }
+
+        const today = getSchoolToday().getDate()
+        const todayContainerElement = validDayNumberElements
+            .find((element) => Number(element.textContent) === today)
+            ?.closest(SELECTORS.dayContainer)
+
+        const timerParts = todayContainerElement?.querySelectorAll(SELECTORS.timerParts) ?? []
         const isTimerStarted = timerParts.length === 2
         const isLoggedToday = timerParts.length >= 1
 
         const [runningSessionText, hasRunningSession] = isTimerStarted
-            ? readTimeText(SELECTORS.runningSession)
+            ? readTimeText(SELECTORS.runningSession, todayContainerElement!)
             : ["00:00", true]
         if (!hasRunningSession) {
             console.warn(`${EXTENSION_NAME}: ${this.labels.WARNING_RUNNING_SESSION_NOT_FOUND}`)
         }
 
         const [loggedTodayText, hasLoggedToday] = isLoggedToday
-            ? readTimeText(SELECTORS.loggedToday)
+            ? readTimeText(SELECTORS.loggedToday, todayContainerElement!)
             : ["00:00", true]
         if (!hasLoggedToday) {
             console.warn(`${EXTENSION_NAME}: ${this.labels.WARNING_LOGGED_TODAY_NOT_FOUND}`)

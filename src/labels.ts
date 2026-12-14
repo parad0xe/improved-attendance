@@ -46,9 +46,11 @@ export interface Labels {
     ERROR_PROGRESS_BAR_NOT_FOUND: string
     ERROR_LOGGED_MONTH_NOT_FOUND: string
     ERROR_MONTH_GOAL_NOT_FOUND: string
+    ERROR_DAY_LIST_NOT_FOUND: string
 
     WARNING_RUNNING_SESSION_NOT_FOUND: string
     WARNING_LOGGED_TODAY_NOT_FOUND: string
+    WARNING_INVALID_DAYS: string
     WARNING_CLOSURES_NOT_FOUND: string
     WARNING_INVALID_CLOSURES: string
     WARNING_PRESENCES_NOT_FOUND: string
@@ -109,9 +111,11 @@ const LABELS: Record<string, Labels> = {
         ERROR_PROGRESS_BAR_NOT_FOUND: "impossible de trouver la barre de progression, la mise en page a peut-être changé",
         ERROR_LOGGED_MONTH_NOT_FOUND: "impossible de trouver le temps logué du mois, la mise en page a peut-être changé",
         ERROR_MONTH_GOAL_NOT_FOUND: "impossible de trouver l'objectif du mois, la mise en page a peut-être changé",
+        ERROR_DAY_LIST_NOT_FOUND: "impossible de trouver la liste des jours, la mise en page a peut-être changé",
 
         WARNING_RUNNING_SESSION_NOT_FOUND: "impossible de trouver la session en cours",
         WARNING_LOGGED_TODAY_NOT_FOUND: "impossible de trouver le temps logué aujourd'hui",
+        WARNING_INVALID_DAYS: "certains jours de la liste sont illisibles, la mise en page a peut-être changé",
         WARNING_CLOSURES_NOT_FOUND: "impossible de trouver les fermetures de l'école, les données reçues ont peut-être changé",
         WARNING_INVALID_CLOSURES: "certaines fermetures de l'école sont illisibles, les données reçues ont peut-être changé",
         WARNING_PRESENCES_NOT_FOUND: "impossible de trouver les présences, les données reçues ont peut-être changé",
@@ -170,9 +174,11 @@ const LABELS: Record<string, Labels> = {
         ERROR_PROGRESS_BAR_NOT_FOUND: "cannot find the progress bar, the page layout may have changed",
         ERROR_LOGGED_MONTH_NOT_FOUND: "cannot find the logged time of the month, the page layout may have changed",
         ERROR_MONTH_GOAL_NOT_FOUND: "cannot find the goal of the month, the page layout may have changed",
+        ERROR_DAY_LIST_NOT_FOUND: "cannot find the list of days, the page layout may have changed",
 
         WARNING_RUNNING_SESSION_NOT_FOUND: "cannot find the running session",
         WARNING_LOGGED_TODAY_NOT_FOUND: "cannot find the time logged today",
+        WARNING_INVALID_DAYS: "some days of the list cannot be read, the page layout may have changed",
         WARNING_CLOSURES_NOT_FOUND: "cannot find the school closures, the received data may have changed",
         WARNING_INVALID_CLOSURES: "some school closures cannot be read, the received data may have changed",
         WARNING_PRESENCES_NOT_FOUND: "cannot find the presences, the received data may have changed",
