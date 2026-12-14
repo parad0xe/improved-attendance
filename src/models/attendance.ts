@@ -31,9 +31,10 @@ interface AttendanceHistory {
 }
 
 export interface AttendanceCapsule {
-    id: string
     /** The time the capsule is worth. */
     valueMinutes: number
+    /** The moment the capsule expires. */
+    expiredAt: Date
 }
 
 export type DayMark = "public-holiday" | "closure" | "partial-closure"
@@ -82,7 +83,7 @@ export class Attendance {
             console.warn(`${EXTENSION_NAME}: ${labels.WARNING_CAPSULES_NOT_FOUND}`)
         }
         const capsules: unknown[] = Array.isArray(availableCapsules) ? availableCapsules : []
-        const validCapsules = capsules.filter((capsule: any) => typeof capsule?.id === "string" && Number.isFinite(capsule?.batch?.valueMs) && capsule.batch.valueMs >= 0)
+        const validCapsules = capsules.filter((capsule: any) => Number.isFinite(capsule?.batch?.valueMs) && capsule.batch.valueMs >= 0 && capsule.batch.expireDate instanceof Date)
             .sort((a: any, b: any) => (a.batch.valueMs - b.batch.valueMs))
         if (validCapsules.length < capsules.length) {
             console.warn(`${EXTENSION_NAME}: ${labels.WARNING_INVALID_CAPSULES}`)
@@ -99,7 +100,10 @@ export class Attendance {
             presences: validPresences as AttendancePresence[],
         }
 
-        this.availableCapsules = validCapsules.map((capsule: any) => ({ id: capsule.id, valueMinutes: Math.floor(capsule.batch.valueMs / (60 * 1000)) }))
+        this.availableCapsules = validCapsules.map((capsule: any) => ({
+            valueMinutes: Math.floor(capsule.batch.valueMs / (60 * 1000)),
+            expiredAt: capsule.batch.expireDate,
+        }))
     }
 
     /**

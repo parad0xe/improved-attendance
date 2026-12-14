@@ -55,18 +55,21 @@ export class CapsuleSelectorElement extends HTMLElement {
         }
 
         this.#gridElement.replaceChildren()
-        for (const capsule of this.#availableCapsules) {
-            this.#gridElement.append(this.createCapsuleElement(this.#plan, capsule))
+        for (const [index, capsule] of this.#availableCapsules.entries()) {
+            const rank = this.#availableCapsules.slice(0, index).filter(({ valueMinutes }) => valueMinutes === capsule.valueMinutes).length
+            this.#gridElement.append(this.createCapsuleElement(this.#plan, capsule, rank))
         }
     }
 
     /**
-     * Creates the element of `capsule`.
+     * Creates the element of `capsule`, planned when its rank is lower than the number of planned capsules of its value.
      * @param plan - the plan of the month
      * @param capsule - a capsule left to use
+     * @param rank - the rank of the capsule among the capsules left to use of its value, from 0
      */
-    private createCapsuleElement(plan: MonthPlan, capsule: AttendanceCapsule): HTMLButtonElement {
-        const isPlanned = plan.isCapsulePlanned(capsule)
+    private createCapsuleElement(plan: MonthPlan, capsule: AttendanceCapsule, rank: number): HTMLButtonElement {
+        const plannedCount = plan.countPlannedCapsules(capsule.valueMinutes)
+        const isPlanned = rank < plannedCount
 
         const capsuleElement = document.createElement("button")
         capsuleElement.type = "button"
@@ -76,7 +79,7 @@ export class CapsuleSelectorElement extends HTMLElement {
         capsuleElement.textContent = formatMinutes(capsule.valueMinutes)
 
         capsuleElement.addEventListener("click", () => {
-            plan.setCapsulePlanned(capsule, !isPlanned)
+            plan.setPlannedCapsules(capsule.valueMinutes, isPlanned ? plannedCount - 1 : plannedCount + 1)
             this.dispatchEvent(new Event("change"))
             this.draw()
         })

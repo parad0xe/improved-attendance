@@ -18,13 +18,24 @@ interface SerializedPlannedDay {
     isManual: boolean
 }
 
+interface SerializedCapsule {
+    valueMinutes: number
+    /** The moment the capsule expires, in ISO format. */
+    expiredAt: string
+}
+
+interface SerializedPlanSync {
+    availableCapsules: SerializedCapsule[]
+    monthGoalMinutes: number
+}
+
 interface SerializedMonthPlan {
     dailyMinutes: number
     /** The days of the plan, from day 1. */
     plannedDays: SerializedPlannedDay[]
-    /** The ids of the planned capsules. */
-    capsuleIds?: string[]
-    lastSync?: PlanSync | null
+    /** The values of the planned capsules. */
+    capsules?: number[]
+    lastSync?: SerializedPlanSync | null
 }
 
 interface MonthPlanOptions {
@@ -36,8 +47,8 @@ interface MonthPlanOptions {
     dailyMinutes: number
     /** The days of the plan, by day from 1. */
     plannedDays: Map<number, PlannedDay>
-    /** The capsules planned to be used this month. */
-    capsules: AttendanceCapsule[]
+    /** The values of the capsules planned to be used this month, from the lowest. */
+    capsules: number[]
     /** The last sync of the plan. */
     lastSync: PlanSync | null
 }
@@ -61,7 +72,7 @@ export class MonthPlan {
     monthIndex: number
     dailyMinutes: number
     plannedDays: Map<number, PlannedDay>
-    capsules: AttendanceCapsule[]
+    capsules: number[]
     lastSync: PlanSync | null
 
     /** Creates the plan of a month. */
@@ -103,21 +114,26 @@ export class MonthPlan {
         try {
             const serializedPlanJSON = localStorage.getItem(MonthPlan.getStorageKey(year, monthIndex))
             if (serializedPlanJSON !== null) {
-                const { plannedDays, dailyMinutes, capsuleIds = [], lastSync = null }: SerializedMonthPlan = JSON.parse(serializedPlanJSON)
+                const { plannedDays, dailyMinutes, capsules = [], lastSync = null }: SerializedMonthPlan = JSON.parse(serializedPlanJSON)
                 const isValidDays = Array.isArray(plannedDays) && plannedDays.length === daysInMonth
                     && plannedDays.every(({ isOff, plannedMinutes, isManual }) => typeof isOff === "boolean"
                         && Number.isFinite(plannedMinutes) && plannedMinutes >= 0 && typeof isManual === "boolean")
-                const isValidCapsules = Array.isArray(capsuleIds) && capsuleIds.every((capsuleId) => typeof capsuleId === "string")
-                // The month goal is the only part of the last sync that is read.
-                const isValidSync = lastSync === null || Number.isFinite(lastSync.monthGoalMinutes)
-                if (isValidDays && Number.isFinite(dailyMinutes) && dailyMinutes >= 0 && isValidCapsules && isValidSync) {
+                const isValidCapsules = Array.isArray(capsules)
+                    && capsules.every((valueMinutes) => Number.isInteger(valueMinutes) && valueMinutes >= 0)
+                const isValidSync = lastSync !== null && Number.isFinite(lastSync.monthGoalMinutes) && Array.isArray(lastSync.availableCapsules)
+                    && lastSync.availableCapsules.every(({ valueMinutes, expiredAt }) => Number.isInteger(valueMinutes) && valueMinutes >= 0
+                        && typeof expiredAt === "string" && !Number.isNaN(Date.parse(expiredAt)))
+                if (isValidDays && Number.isFinite(dailyMinutes) && dailyMinutes >= 0) {
                     return new MonthPlan({
                         year,
                         monthIndex,
                         dailyMinutes,
                         plannedDays: new Map(plannedDays.map((plannedDay, index) => [index + 1, createPlannedDay(index + 1, plannedDay)])),
-                        capsules: attendance.availableCapsules.filter(({ id }) => capsuleIds.includes(id)),
-                        lastSync,
+                        capsules: isValidCapsules ? capsules : [],
+                        lastSync: isValidSync ? {
+                            availableCapsules: lastSync.availableCapsules.map(({ valueMinutes, expiredAt }) => ({ valueMinutes, expiredAt: new Date(expiredAt) })),
+                            monthGoalMinutes: lastSync.monthGoalMinutes,
+                        } : null,
                     })
                 }
             }
@@ -139,8 +155,11 @@ export class MonthPlan {
         const serializedPlan: SerializedMonthPlan = {
             dailyMinutes: this.dailyMinutes,
             plannedDays: [...this.plannedDays.values()].map(({ isOff, plannedMinutes, isManual }) => ({ isOff, plannedMinutes, isManual })),
-            capsuleIds: this.capsules.map(({ id }) => id),
-            lastSync: this.lastSync,
+            capsules: this.capsules,
+            lastSync: this.lastSync && {
+                availableCapsules: this.lastSync.availableCapsules.map(({ valueMinutes, expiredAt }) => ({ valueMinutes, expiredAt: expiredAt.toISOString() })),
+                monthGoalMinutes: this.lastSync.monthGoalMinutes,
+            },
         }
 
         try {
@@ -282,7 +301,7 @@ export class MonthPlan {
 
     /** Returns the time the planned capsules are worth. */
     getCapsulesMinutes(): number {
-        return this.capsules.reduce((minutes, capsule) => minutes + capsule.valueMinutes, 0)
+        return this.capsules.reduce((minutes, valueMinutes) => minutes + valueMinutes, 0)
     }
 
     /**
@@ -306,32 +325,41 @@ export class MonthPlan {
     }
 
     /**
-     * Keeps the planned capsules that are still left to use, and keeps `planSync` as the last sync.
+     * Removes the capsules used since the last sync from the planned ones of their value, keeps no more planned
+     * capsules of a value than the capsules left to use, and keeps `planSync` as the last sync.
      * @param planSync - the new sync of the plan
      */
     sync(planSync: PlanSync): void {
-        this.capsules = planSync.availableCapsules.filter((capsule) => this.isCapsulePlanned(capsule))
+        const now = new Date()
+        const unexpiredCapsules = this.lastSync?.availableCapsules.filter(({ expiredAt }) => expiredAt > now) ?? []
+
+        for (const valueMinutes of new Set(this.capsules)) {
+            const hasValue = (capsule: AttendanceCapsule) => capsule.valueMinutes === valueMinutes
+            const availableCount = planSync.availableCapsules.filter(hasValue).length
+            const usedCount = Math.max(0, unexpiredCapsules.filter(hasValue).length - availableCount)
+            this.setPlannedCapsules(valueMinutes, Math.max(0, Math.min(this.countPlannedCapsules(valueMinutes) - usedCount, availableCount)))
+        }
         this.lastSync = planSync
     }
 
     /**
-     * Returns whether `capsule` is planned to be used this month.
-     * @param capsule - a capsule left to use
+     * Returns the number of planned capsules worth `valueMinutes`.
+     * @param valueMinutes - the time a capsule is worth
      */
-    isCapsulePlanned(capsule: AttendanceCapsule): boolean {
-        return this.capsules.some(({ id }) => id === capsule.id)
+    countPlannedCapsules(valueMinutes: number): number {
+        return this.capsules.filter((capsuleMinutes) => capsuleMinutes === valueMinutes).length
     }
 
     /**
-     * Plans `capsule` to be used this month, or removes it from the plan.
-     * @param capsule - a capsule left to use
-     * @param isPlanned - whether the capsule is planned
+     * Sets the number of planned capsules worth `valueMinutes`.
+     * @param valueMinutes - the time a capsule is worth
+     * @param count - the number of planned capsules worth `valueMinutes`
      */
-    setCapsulePlanned(capsule: AttendanceCapsule, isPlanned: boolean): void {
-        this.capsules = this.capsules.filter(({ id }) => id !== capsule.id)
-        if (isPlanned) {
-            this.capsules.push(capsule)
-        }
+    setPlannedCapsules(valueMinutes: number, count: number): void {
+        this.capsules = [
+            ...this.capsules.filter((capsuleMinutes) => capsuleMinutes !== valueMinutes),
+            ...new Array<number>(count).fill(valueMinutes),
+        ].sort((a, b) => a - b)
     }
 
     /**
