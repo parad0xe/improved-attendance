@@ -189,7 +189,7 @@ export class Page {
 
             const rank = shownCounts.get(valueMinutes) ?? 0
             shownCounts.set(valueMinutes, rank + 1)
-            capsuleElement.classList.toggle("improved-attendance-capsule-planned", plan.isCurrentMonth() && rank < plan.countPlannedCapsules(valueMinutes))
+            capsuleElement.classList.toggle("improved-attendance-capsule-planned", plan.isCurrentMonth() && rank < plan.capsules.count(valueMinutes))
         }
 
         if (hasInvalidCapsule) {
@@ -372,7 +372,7 @@ export class Page {
 
         const gapCapsuleLabelElement = document.createElement("span")
         gapCapsuleLabelElement.classList.add("improved-attendance-gap-label", "improved-attendance-capsule")
-        gapCapsuleLabelElement.textContent = this.labels.GAP_CAPSULES_LEFT(plan.capsules.length, formatMinutes(plan.getCapsulesMinutes()))
+        gapCapsuleLabelElement.textContent = this.labels.GAP_CAPSULES_LEFT(plan.capsules.length, formatMinutes(plan.capsules.getMinutes()))
         gapCapsuleContainerElement.append(gapCapsuleLabelElement)
     }
 

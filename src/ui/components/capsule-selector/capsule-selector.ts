@@ -68,7 +68,7 @@ export class CapsuleSelectorElement extends HTMLElement {
      * @param rank - the rank of the capsule among the capsules left to use of its value, from 0
      */
     private createCapsuleElement(plan: MonthPlan, capsule: AttendanceCapsule, rank: number): HTMLButtonElement {
-        const plannedCount = plan.countPlannedCapsules(capsule.valueMinutes)
+        const plannedCount = plan.capsules.count(capsule.valueMinutes)
         const isPlanned = rank < plannedCount
 
         const capsuleElement = document.createElement("button")
@@ -79,7 +79,7 @@ export class CapsuleSelectorElement extends HTMLElement {
         capsuleElement.textContent = formatMinutes(capsule.valueMinutes)
 
         capsuleElement.addEventListener("click", () => {
-            plan.setPlannedCapsules(capsule.valueMinutes, isPlanned ? plannedCount - 1 : plannedCount + 1)
+            plan.capsules.set(capsule.valueMinutes, isPlanned ? plannedCount - 1 : plannedCount + 1)
             this.dispatchEvent(new Event("change"))
             this.draw()
         })
