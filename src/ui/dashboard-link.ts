@@ -1,4 +1,6 @@
+import { EXTENSION_NAME } from "../constants"
 import type { Labels } from "../labels"
+import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
 
 const DASHBOARD_PATH = "/me"
 
@@ -39,7 +41,9 @@ export class DashboardLink {
             }
         }
         attach()
-        new MutationObserver(attach).observe(document.body, { childList: true, subtree: true })
+        new GuardedMutationObserver(attach, () => {
+            console.error(`${EXTENSION_NAME}: ${this.labels.ERROR_MUTATION_LOOP}`)
+        }).observe(document.body, { childList: true, subtree: true })
     }
 
     /**

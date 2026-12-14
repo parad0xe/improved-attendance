@@ -1,5 +1,6 @@
 import { EXTENSION_NAME } from "../constants"
 import type { Labels } from "../labels"
+import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
 import { formatMinutes, parseMinutes } from "../lib/time"
 import { getSchoolToday, type Attendance } from "../models/attendance"
 import type { MonthPlan, MonthTime } from "../models/month-plan/month-plan"
@@ -314,7 +315,7 @@ export class Page {
             Page.renderError(error, this.labels)
         }
 
-        const observer = new MutationObserver(() => {
+        const observer = new GuardedMutationObserver(() => {
             try {
                 const newTime = this.read()
                 if (isSameTime(newTime, time)) { return }
@@ -324,6 +325,8 @@ export class Page {
             } catch (error) {
                 stop(error)
             }
+        }, () => {
+            stop(new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_MUTATION_LOOP}`))
         })
         observer.observe(document.querySelector(SELECTORS.main)!, { childList: true, subtree: true, characterData: true })
         return () => observer.disconnect()

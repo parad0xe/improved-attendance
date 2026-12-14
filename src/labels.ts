@@ -47,6 +47,7 @@ export interface Labels {
     ERROR_LOGGED_MONTH_NOT_FOUND: string
     ERROR_MONTH_GOAL_NOT_FOUND: string
     ERROR_DAY_LIST_NOT_FOUND: string
+    ERROR_MUTATION_LOOP: string
 
     WARNING_RUNNING_SESSION_NOT_FOUND: string
     WARNING_LOGGED_TODAY_NOT_FOUND: string
@@ -112,6 +113,7 @@ const LABELS: Record<string, Labels> = {
         ERROR_LOGGED_MONTH_NOT_FOUND: "impossible de trouver le temps logué du mois, la mise en page a peut-être changé",
         ERROR_MONTH_GOAL_NOT_FOUND: "impossible de trouver l'objectif du mois, la mise en page a peut-être changé",
         ERROR_DAY_LIST_NOT_FOUND: "impossible de trouver la liste des jours, la mise en page a peut-être changé",
+        ERROR_MUTATION_LOOP: "une boucle de mises à jour a été détectée, la surveillance de la page est arrêtée",
 
         WARNING_RUNNING_SESSION_NOT_FOUND: "impossible de trouver la session en cours",
         WARNING_LOGGED_TODAY_NOT_FOUND: "impossible de trouver le temps logué aujourd'hui",
@@ -175,6 +177,7 @@ const LABELS: Record<string, Labels> = {
         ERROR_LOGGED_MONTH_NOT_FOUND: "cannot find the logged time of the month, the page layout may have changed",
         ERROR_MONTH_GOAL_NOT_FOUND: "cannot find the goal of the month, the page layout may have changed",
         ERROR_DAY_LIST_NOT_FOUND: "cannot find the list of days, the page layout may have changed",
+        ERROR_MUTATION_LOOP: "a loop of updates was detected, the page is no longer watched",
 
         WARNING_RUNNING_SESSION_NOT_FOUND: "cannot find the running session",
         WARNING_LOGGED_TODAY_NOT_FOUND: "cannot find the time logged today",

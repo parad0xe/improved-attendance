@@ -1,4 +1,6 @@
+import { EXTENSION_NAME } from "../constants"
 import type { Labels } from "../labels"
+import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
 
 const THEME_STORAGE_KEY = "improved-attendance-theme"
 
@@ -31,6 +33,7 @@ function saveTheme(theme: Theme): void {
 
 /** Renders the theme switch, and applies the chosen theme to the page. */
 export class ThemeSwitch {
+    private readonly labels: Labels
     private readonly switchElement: HTMLButtonElement
 
     readonly rootElement: HTMLElement
@@ -42,6 +45,7 @@ export class ThemeSwitch {
      * @param labels - the labels in the language of the site
      */
     constructor(labels: Labels) {
+        this.labels = labels
         this.theme = loadTheme()
 
         this.rootElement = document.createElement("div")
@@ -71,7 +75,9 @@ export class ThemeSwitch {
     /** Applies the chosen theme to the page, and keeps it applied. */
     mount(): void {
         this.render()
-        new MutationObserver(() => this.render()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+        new GuardedMutationObserver(() => this.render(), () => {
+            console.error(`${EXTENSION_NAME}: ${this.labels.ERROR_MUTATION_LOOP}`)
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
     }
 
     /** Renders the chosen theme on the page and on the switch. */
