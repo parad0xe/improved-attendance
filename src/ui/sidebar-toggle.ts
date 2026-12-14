@@ -1,4 +1,5 @@
 import type { Labels } from "../labels"
+import { watch } from "../lib/guarded-mutation-observer"
 
 const SIDEBAR_STORAGE_KEY = "improved-attendance-sidebar-hidden"
 const UNLOCK_CLICKS = 5
@@ -13,6 +14,7 @@ const SELECTORS = {
 
 /** Renders the button that shows or hides the sidebar of the site. */
 export class SidebarToggle {
+    private readonly labels: Labels
     /** The number of clicks on the version since the page was loaded. */
     private versionClicks: number
 
@@ -27,6 +29,7 @@ export class SidebarToggle {
      * @param labels - the labels in the language of the site
      */
     constructor(labels: Labels) {
+        this.labels = labels
         this.versionClicks = 0
         this.isSidebarHidden = false
         this.isUnlocked = false
@@ -85,7 +88,7 @@ export class SidebarToggle {
             this.render()
         }
         attach()
-        new MutationObserver(attach).observe(document.body, { childList: true, subtree: true })
+        watch(document.body, attach, this.labels)
     }
 
     /** Renders the state of the sidebar on the page and on the button. */

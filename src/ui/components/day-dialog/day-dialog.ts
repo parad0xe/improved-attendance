@@ -80,11 +80,7 @@ export class DayDialogElement extends HTMLElement {
     }
 
     #onScroll = (): void => {
-        if (!this.#dialogElement || !this.#dayElement) { return }
-
-        const rect = this.#dayElement.getBoundingClientRect()
-        this.#dialogElement.style.left = `${rect.x}px`
-        this.#dialogElement.style.top = `${rect.y + rect.height}px`
+        this.updatePosition()
     }
 
     /** Whether the dialog is open. */
@@ -187,20 +183,22 @@ export class DayDialogElement extends HTMLElement {
         this.#plannedDay = plannedDay
         this.#onChange = onChange
         this.draw()
-
-        if (!this.#dialogElement) { return }
-
-        const rect = dayElement.getBoundingClientRect()
-
-        this.#dialogElement.style.left = `${rect.x}px`
-        this.#dialogElement.style.top = `${rect.y + rect.height}px`
-
-        this.#dialogElement.showModal()
+        this.updatePosition()
+        this.#dialogElement?.showModal()
     }
 
     /** Closes the dialog. */
     close(): void {
         this.#dialogElement?.close()
+    }
+
+    /** Updates the position of the dialog, under the element of the day. */
+    private updatePosition(): void {
+        if (!this.#dialogElement || !this.#dayElement) { return }
+
+        const rect = this.#dayElement.getBoundingClientRect()
+        this.#dialogElement.style.left = `${rect.x}px`
+        this.#dialogElement.style.top = `${rect.y + rect.height}px`
     }
 
     /**

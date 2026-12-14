@@ -72,3 +72,22 @@
     font-style: italic;
     font-weight: bold;
 }
+
+[data-slot='button'].improved-attendance-capsule-planned {
+    position: relative;
+    border-color: var(--improved-attendance-gap-capsule);
+    outline: 1px solid var(--improved-attendance-gap-capsule);
+}
+[data-slot='button'].improved-attendance-capsule-planned:focus {
+    outline-width: 4px;
+}
+[data-slot='button'].improved-attendance-capsule-planned::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--improved-attendance-gap-capsule);
+}

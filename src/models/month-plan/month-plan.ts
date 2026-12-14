@@ -1,12 +1,14 @@
 import { WORKDAY_MINUTES } from "../../constants"
 import { getDaysInMonth } from "../../lib/time"
-import { getSchoolToday, type Attendance } from "../attendance"
+import { getSchoolToday, type Attendance, type AttendanceCapsule } from "../attendance"
+import { PlannedCapsules } from "./planned-capsules"
 import { PlannedDay } from "./planned-day"
 
 const PLAN_STORAGE_KEY = "improved-attendance-plan"
 
 interface PlanSync {
-    availableCapsules: number
+    /** The capsules left to use. */
+    availableCapsules: AttendanceCapsule[]
     /** The time to log in the month. */
     monthGoalMinutes: number
 }
@@ -17,12 +19,24 @@ interface SerializedPlannedDay {
     isManual: boolean
 }
 
+interface SerializedCapsule {
+    valueMinutes: number
+    /** The moment the capsule expires, in ISO format. */
+    expiredAt: string
+}
+
+interface SerializedPlanSync {
+    availableCapsules: SerializedCapsule[]
+    monthGoalMinutes: number
+}
+
 interface SerializedMonthPlan {
     dailyMinutes: number
     /** The days of the plan, from day 1. */
     plannedDays: SerializedPlannedDay[]
-    capsules?: number
-    lastSync?: PlanSync | null
+    /** The values of the planned capsules. */
+    capsules?: number[]
+    lastSync?: SerializedPlanSync | null
 }
 
 interface MonthPlanOptions {
@@ -34,8 +48,8 @@ interface MonthPlanOptions {
     dailyMinutes: number
     /** The days of the plan, by day from 1. */
     plannedDays: Map<number, PlannedDay>
-    /** The number of capsules planned to be used this month. */
-    capsules: number
+    /** The capsules planned to be used this month. */
+    capsules: PlannedCapsules
     /** The last sync of the plan. */
     lastSync: PlanSync | null
 }
@@ -53,13 +67,21 @@ export interface MonthTime {
     isSessionRunning: boolean
 }
 
+/**
+ * Returns the time logged in the month, with the running session.
+ * @param time - the times of the month
+ */
+export function getLoggedTotalMinutes(time: MonthTime): number {
+    return time.loggedMonthMinutes + time.runningSessionMinutes
+}
+
 /** The plan of a month. */
 export class MonthPlan {
     year: number
     monthIndex: number
     dailyMinutes: number
     plannedDays: Map<number, PlannedDay>
-    capsules: number
+    capsules: PlannedCapsules
     lastSync: PlanSync | null
 
     /** Creates the plan of a month. */
@@ -77,7 +99,7 @@ export class MonthPlan {
      * @param year - the year of the month
      * @param monthIndex - 0 for January
      */
-    static getStorageKey(year: number, monthIndex: number): string {
+    private static getStorageKey(year: number, monthIndex: number): string {
         return `${PLAN_STORAGE_KEY}-${year}-${String(monthIndex + 1).padStart(2, "0")}`
     }
 
@@ -101,21 +123,26 @@ export class MonthPlan {
         try {
             const serializedPlanJSON = localStorage.getItem(MonthPlan.getStorageKey(year, monthIndex))
             if (serializedPlanJSON !== null) {
-                const { plannedDays, dailyMinutes, capsules = 0, lastSync = null }: SerializedMonthPlan = JSON.parse(serializedPlanJSON)
+                const { plannedDays, dailyMinutes, capsules = [], lastSync = null }: SerializedMonthPlan = JSON.parse(serializedPlanJSON)
                 const isValidDays = Array.isArray(plannedDays) && plannedDays.length === daysInMonth
                     && plannedDays.every(({ isOff, plannedMinutes, isManual }) => typeof isOff === "boolean"
                         && Number.isFinite(plannedMinutes) && plannedMinutes >= 0 && typeof isManual === "boolean")
-                const isValidSync = lastSync === null
-                    || (Number.isInteger(lastSync.availableCapsules) && Number.isFinite(lastSync.monthGoalMinutes))
-                if (isValidDays && Number.isFinite(dailyMinutes) && dailyMinutes >= 0
-                    && Number.isInteger(capsules) && capsules >= 0 && isValidSync) {
+                const isValidCapsules = Array.isArray(capsules)
+                    && capsules.every((valueMinutes) => Number.isInteger(valueMinutes) && valueMinutes >= 0)
+                const isValidSync = lastSync !== null && Number.isFinite(lastSync.monthGoalMinutes) && Array.isArray(lastSync.availableCapsules)
+                    && lastSync.availableCapsules.every(({ valueMinutes, expiredAt }) => Number.isInteger(valueMinutes) && valueMinutes >= 0
+                        && typeof expiredAt === "string" && !Number.isNaN(Date.parse(expiredAt)))
+                if (isValidDays && Number.isFinite(dailyMinutes) && dailyMinutes >= 0) {
                     return new MonthPlan({
                         year,
                         monthIndex,
                         dailyMinutes,
                         plannedDays: new Map(plannedDays.map((plannedDay, index) => [index + 1, createPlannedDay(index + 1, plannedDay)])),
-                        capsules,
-                        lastSync,
+                        capsules: new PlannedCapsules(isValidCapsules ? capsules : []),
+                        lastSync: isValidSync ? {
+                            availableCapsules: lastSync.availableCapsules.map(({ valueMinutes, expiredAt }) => ({ valueMinutes, expiredAt: new Date(expiredAt) })),
+                            monthGoalMinutes: lastSync.monthGoalMinutes,
+                        } : null,
                     })
                 }
             }
@@ -129,7 +156,7 @@ export class MonthPlan {
             plannedDays.set(day, createPlannedDay(day, { isOff, plannedMinutes: WORKDAY_MINUTES, isManual: false }))
         }
 
-        return new MonthPlan({ year, monthIndex, dailyMinutes: WORKDAY_MINUTES, plannedDays, capsules: 0, lastSync: null })
+        return new MonthPlan({ year, monthIndex, dailyMinutes: WORKDAY_MINUTES, plannedDays, capsules: new PlannedCapsules([]), lastSync: null })
     }
 
     /** Saves the plan of the month. */
@@ -137,8 +164,11 @@ export class MonthPlan {
         const serializedPlan: SerializedMonthPlan = {
             dailyMinutes: this.dailyMinutes,
             plannedDays: [...this.plannedDays.values()].map(({ isOff, plannedMinutes, isManual }) => ({ isOff, plannedMinutes, isManual })),
-            capsules: this.capsules,
-            lastSync: this.lastSync,
+            capsules: this.capsules.values,
+            lastSync: this.lastSync && {
+                availableCapsules: this.lastSync.availableCapsules.map(({ valueMinutes, expiredAt }) => ({ valueMinutes, expiredAt: expiredAt.toISOString() })),
+                monthGoalMinutes: this.lastSync.monthGoalMinutes,
+            },
         }
 
         try {
@@ -238,7 +268,7 @@ export class MonthPlan {
      */
     getRecommendedDailyMinutes(time: MonthTime, now = getSchoolToday()): number | null {
         const goalMinutes = this.getGoalMinutes(time.monthGoalMinutes, now)
-        const loggedMinutes = time.loggedMonthMinutes + time.runningSessionMinutes
+        const loggedMinutes = getLoggedTotalMinutes(time)
         const remainingDays = this.getRemainingDays(now)
         const manualMinutes = remainingDays
             .filter((plannedDay) => plannedDay.isManual)
@@ -275,7 +305,7 @@ export class MonthPlan {
      */
     getGoalMinutes(monthGoalMinutes: number, now = getSchoolToday()): number {
         if (!this.isCurrentMonth(now)) { return monthGoalMinutes }
-        return monthGoalMinutes - this.capsules * WORKDAY_MINUTES
+        return monthGoalMinutes - this.capsules.getMinutes()
     }
 
     /**
@@ -294,8 +324,7 @@ export class MonthPlan {
      * @param now - the current date
      */
     getProjectedMinutes(time: MonthTime, now = getSchoolToday()): number {
-        const loggedTotalMinutes = time.loggedMonthMinutes + time.runningSessionMinutes
-        return loggedTotalMinutes + this.getRemainingTodayMinutes(time, now) + this.getRemainingPlannedMinutes(now)
+        return getLoggedTotalMinutes(time) + this.getRemainingTodayMinutes(time, now) + this.getRemainingPlannedMinutes(now)
     }
 
     /**
@@ -303,14 +332,7 @@ export class MonthPlan {
      * @param planSync - the new sync of the plan
      */
     sync(planSync: PlanSync): void {
-        const { availableCapsules } = planSync
-        if (this.lastSync) {
-            const capsulesDiff = availableCapsules - this.lastSync.availableCapsules
-            if (capsulesDiff < 0) {
-                this.capsules += capsulesDiff
-            }
-        }
-        this.capsules = Math.max(0, Math.min(this.capsules, availableCapsules))
+        this.capsules.removeUsed(this.lastSync?.availableCapsules ?? [], planSync.availableCapsules)
         this.lastSync = planSync
     }
 

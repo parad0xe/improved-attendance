@@ -1,0 +1,31 @@
+.grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+    gap: 2px;
+}
+
+.capsule {
+    padding: 7px 2px;
+    border: 1px solid var(--improved-attendance-day-border);
+    border-radius: 4px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--sidebar-foreground);
+    cursor: pointer;
+    transition: background-color 150ms, border-color 150ms;
+}
+.capsule:not(.planned):hover {
+    background: var(--improved-attendance-day-hover);
+}
+.capsule.planned {
+    background: var(--improved-attendance-capsule-planned-background);
+    border-color: var(--improved-attendance-capsule-planned-border);
+    color: var(--improved-attendance-capsule-planned-text);
+    font-weight: 500;
+}
+.capsule.planned:hover {
+    border-color: var(--improved-attendance-capsule-planned-text);
+}

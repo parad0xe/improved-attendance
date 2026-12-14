@@ -1,6 +1,7 @@
-import { EXTENSION_NAME, MAX_DAILY_MINUTES, WORKDAY_MINUTES } from "../constants"
+import { MAX_DAILY_MINUTES, WORKDAY_MINUTES } from "../constants"
 import type { Labels } from "../labels"
 import { decodeDevalue } from "../lib/devalue"
+import { createError, logWarning } from "../lib/log"
 import { getDayInTimeZone, getDaysInMonth, getTimeZoneOffsetMinutes } from "../lib/time"
 
 const CLOSURE_START_HOUR = 8
@@ -30,13 +31,20 @@ interface AttendanceHistory {
     presences: AttendancePresence[]
 }
 
+export interface AttendanceCapsule {
+    /** The time the capsule is worth. */
+    valueMinutes: number
+    /** The moment the capsule expires. */
+    expiredAt: Date
+}
+
 export type DayMark = "public-holiday" | "closure" | "partial-closure"
 
 export class Attendance {
     calendar: AttendanceCalendar
     history: AttendanceHistory
-    /** The number of capsules left to use. */
-    availableCapsules: number
+    /** The capsules left to use, from the lowest value. */
+    availableCapsules: AttendanceCapsule[]
 
     /**
      * Creates the attendance of the month.
@@ -47,33 +55,39 @@ export class Attendance {
         const { calendar, history, availableCapsules } = data
 
         if (!Number.isInteger(calendar?.year) || !Number.isInteger(calendar?.monthIndex)) {
-            throw new Error(`${EXTENSION_NAME}: ${labels.ERROR_MONTH_MISSING}`)
+            throw createError(labels.ERROR_MONTH_MISSING)
         }
         if (!Array.isArray(calendar.workdays) || !calendar.workdays.every((day: unknown) => day instanceof Date)) {
-            throw new Error(`${EXTENSION_NAME}: ${labels.ERROR_WORKDAYS_MISSING}`)
+            throw createError(labels.ERROR_WORKDAYS_MISSING)
         }
 
         if (!Array.isArray(history?.closures)) {
-            console.warn(`${EXTENSION_NAME}: ${labels.WARNING_CLOSURES_NOT_FOUND}`)
+            logWarning(labels.WARNING_CLOSURES_NOT_FOUND)
         }
         const closures: unknown[] = Array.isArray(history?.closures) ? history.closures : []
         const validClosures = closures.filter((closure: any) => closure?.beginAt instanceof Date && closure?.endAt instanceof Date)
         if (validClosures.length < closures.length) {
-            console.warn(`${EXTENSION_NAME}: ${labels.WARNING_INVALID_CLOSURES}`)
+            logWarning(labels.WARNING_INVALID_CLOSURES)
         }
 
         if (!Array.isArray(history?.presences)) {
-            console.warn(`${EXTENSION_NAME}: ${labels.WARNING_PRESENCES_NOT_FOUND}`)
+            logWarning(labels.WARNING_PRESENCES_NOT_FOUND)
         }
         const presences: unknown[] = Array.isArray(history?.presences) ? history.presences : []
         const validPresences = presences.filter((presence: any) => presence?.beginAt instanceof Date && (presence?.endAt instanceof Date || presence?.endAt === null))
             .sort((a: any, b: any) => (a?.beginAt - b?.beginAt))
         if (validPresences.length < presences.length) {
-            console.warn(`${EXTENSION_NAME}: ${labels.WARNING_INVALID_PRESENCES}`)
+            logWarning(labels.WARNING_INVALID_PRESENCES)
         }
 
         if (!Array.isArray(availableCapsules)) {
-            console.warn(`${EXTENSION_NAME}: ${labels.WARNING_CAPSULES_NOT_FOUND}`)
+            logWarning(labels.WARNING_CAPSULES_NOT_FOUND)
+        }
+        const capsules: unknown[] = Array.isArray(availableCapsules) ? availableCapsules : []
+        const validCapsules = capsules.filter((capsule: any) => Number.isFinite(capsule?.batch?.valueMs) && capsule.batch.valueMs >= 0 && capsule.batch.expireDate instanceof Date)
+            .sort((a: any, b: any) => (a.batch.valueMs - b.batch.valueMs))
+        if (validCapsules.length < capsules.length) {
+            logWarning(labels.WARNING_INVALID_CAPSULES)
         }
 
         this.calendar = {
@@ -87,7 +101,10 @@ export class Attendance {
             presences: validPresences as AttendancePresence[],
         }
 
-        this.availableCapsules = Array.isArray(availableCapsules) ? availableCapsules.length : 0
+        this.availableCapsules = validCapsules.map((capsule: any) => ({
+            valueMinutes: Math.floor(capsule.batch.valueMs / (60 * 1000)),
+            expiredAt: capsule.batch.expireDate,
+        }))
     }
 
     /**
@@ -212,13 +229,13 @@ export class Attendance {
     static async fetch(labels: Labels): Promise<Attendance> {
         const response = await fetch(`/me/__data.json${location.search}`, { credentials: "same-origin" })
         if (!response.ok) {
-            throw new Error(`${EXTENSION_NAME}: ${labels.ERROR_DATA_UNAVAILABLE(response.status)}`)
+            throw createError(labels.ERROR_DATA_UNAVAILABLE(response.status))
         }
 
         // The page data is the first streamed line.
         const page = JSON.parse((await response.text()).split("\n")[0])
         if (page.type === "redirect") {
-            throw new Error(`${EXTENSION_NAME}: ${labels.ERROR_SESSION_EXPIRED}`)
+            throw createError(labels.ERROR_SESSION_EXPIRED)
         }
 
         const data = Object.assign({}, ...(page.nodes ?? [])

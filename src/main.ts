@@ -1,5 +1,6 @@
-import { EXTENSION_NAME } from "./constants"
 import { getLabels, loadLang, type Labels } from "./labels"
+import { GuardedMutationObserver, watch } from "./lib/guarded-mutation-observer"
+import { logError, logWarning } from "./lib/log"
 import { Attendance } from "./models/attendance"
 import { MonthPlan, type MonthTime } from "./models/month-plan/month-plan"
 import PAGE_STYLE from "./ui/styles/page.css"
@@ -33,19 +34,23 @@ interface StartMonthImprovementsOptions {
 /**
  * Calls `onChange` each time the query of the URL changes.
  * @param onChange - called when the site shows another month
+ * @param labels - the labels in the language of the site
  */
-function watchUrl(onChange: () => void): void {
+function watchUrl(onChange: () => void, labels: Labels): void {
     let search = location.search
 
-    new MutationObserver(() => {
+    watch(document.body, () => {
         if (location.search === search) { return }
         search = location.search
         onChange()
-    }).observe(document.body, { childList: true, subtree: true })
+    }, labels)
 }
 
-/** Resolves once Svelte has hydrated the page. */
-function waitForHydration(): Promise<void> {
+/**
+ * Resolves once Svelte has hydrated the page.
+ * @param labels - the labels in the language of the site
+ */
+function waitForHydration(labels: Labels): Promise<void> {
     // SvelteKit adds its route announcer once the page is hydrated.
     const isHydrated = () => document.querySelector(SELECTORS.routeAnnouncer) !== null
 
@@ -55,10 +60,12 @@ function waitForHydration(): Promise<void> {
             return
         }
 
-        const observer = new MutationObserver(() => {
+        const observer = new GuardedMutationObserver(() => {
             if (!isHydrated()) { return }
             observer.disconnect()
             resolve()
+        }, () => {
+            logError(labels.ERROR_MUTATION_LOOP)
         })
         observer.observe(document.body, { childList: true, subtree: true })
     })
@@ -100,7 +107,7 @@ async function startMonthImprovements({ settings, labels, isOutdated }: StartMon
     })
     renderMonth(time)
 
-    return page.watch(async (time) => {
+    return page.watch(plan, async (time) => {
         const isPresenceOutdated = time.isSessionRunning !== attendance.hasRunningPresence()
         const isPresenceFetchNeeded = isPresenceOutdated && presenceFetchCount < PRESENCE_FETCH_LIMIT
             && Date.now() - presenceFetchTimestamp >= PRESENCE_FETCH_INTERVAL_MINUTES * 60 * 1000
@@ -117,7 +124,7 @@ async function startMonthImprovements({ settings, labels, isOutdated }: StartMon
         if (time.isSessionRunning === attendance.hasRunningPresence()) {
             presenceFetchCount = 0
         } else if (isPresenceFetchNeeded && presenceFetchCount === PRESENCE_FETCH_LIMIT) {
-            console.warn(`${EXTENSION_NAME}: ${labels.WARNING_PRESENCES_OUTDATED}`)
+            logWarning(labels.WARNING_PRESENCES_OUTDATED)
         }
 
         if (isGoalChanged) {
@@ -178,9 +185,9 @@ function main(): void {
             })
     })
 
-    waitForHydration().then(() => {
+    waitForHydration(labels).then(() => {
         restartMonthImprovements()
-        watchUrl(restartMonthImprovements)
+        watchUrl(restartMonthImprovements, labels)
         // Mounted once the site is hydrated, as they go into its header and its sidebar.
         sidebarToggle.mount()
         dashboardLink.mount()

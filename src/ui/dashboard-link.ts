@@ -1,4 +1,5 @@
 import type { Labels } from "../labels"
+import { watch } from "../lib/guarded-mutation-observer"
 
 const DASHBOARD_PATH = "/me"
 
@@ -39,7 +40,7 @@ export class DashboardLink {
             }
         }
         attach()
-        new MutationObserver(attach).observe(document.body, { childList: true, subtree: true })
+        watch(document.body, attach, this.labels)
     }
 
     /**
