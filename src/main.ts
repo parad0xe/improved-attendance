@@ -109,7 +109,7 @@ async function startMonthImprovements({ settings, labels, isOutdated }: StartMon
     })
     renderMonth(time)
 
-    return page.watch(async (time) => {
+    return page.watch(plan, async (time) => {
         const isPresenceOutdated = time.isSessionRunning !== attendance.hasRunningPresence()
         const isPresenceFetchNeeded = isPresenceOutdated && presenceFetchCount < PRESENCE_FETCH_LIMIT
             && Date.now() - presenceFetchTimestamp >= PRESENCE_FETCH_INTERVAL_MINUTES * 60 * 1000

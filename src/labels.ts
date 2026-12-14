@@ -52,6 +52,7 @@ export interface Labels {
     WARNING_RUNNING_SESSION_NOT_FOUND: string
     WARNING_LOGGED_TODAY_NOT_FOUND: string
     WARNING_INVALID_DAYS: string
+    WARNING_INVALID_PAGE_CAPSULES: string
     WARNING_CLOSURES_NOT_FOUND: string
     WARNING_INVALID_CLOSURES: string
     WARNING_PRESENCES_NOT_FOUND: string
@@ -119,6 +120,7 @@ const LABELS: Record<string, Labels> = {
         WARNING_RUNNING_SESSION_NOT_FOUND: "impossible de trouver la session en cours",
         WARNING_LOGGED_TODAY_NOT_FOUND: "impossible de trouver le temps logué aujourd'hui",
         WARNING_INVALID_DAYS: "certains jours de la liste sont illisibles, la mise en page a peut-être changé",
+        WARNING_INVALID_PAGE_CAPSULES: "certaines capsules de la page sont illisibles, la mise en page a peut-être changé",
         WARNING_CLOSURES_NOT_FOUND: "impossible de trouver les fermetures de l'école, les données reçues ont peut-être changé",
         WARNING_INVALID_CLOSURES: "certaines fermetures de l'école sont illisibles, les données reçues ont peut-être changé",
         WARNING_PRESENCES_NOT_FOUND: "impossible de trouver les présences, les données reçues ont peut-être changé",
@@ -184,6 +186,7 @@ const LABELS: Record<string, Labels> = {
         WARNING_RUNNING_SESSION_NOT_FOUND: "cannot find the running session",
         WARNING_LOGGED_TODAY_NOT_FOUND: "cannot find the time logged today",
         WARNING_INVALID_DAYS: "some days of the list cannot be read, the page layout may have changed",
+        WARNING_INVALID_PAGE_CAPSULES: "some capsules of the page cannot be read, the page layout may have changed",
         WARNING_CLOSURES_NOT_FOUND: "cannot find the school closures, the received data may have changed",
         WARNING_INVALID_CLOSURES: "some school closures cannot be read, the received data may have changed",
         WARNING_PRESENCES_NOT_FOUND: "cannot find the presences, the received data may have changed",

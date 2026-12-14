@@ -11,6 +11,7 @@ const SELECTORS = {
     progressTrack: "[data-slot='sidebar-inset'] main div.mb-3 div:nth-of-type(2) div:nth-of-type(2)",
     loggedMonth: "[data-slot='sidebar-inset'] main div.mb-3 > div div:nth-of-type(2) span:nth-of-type(1)",
     monthGoal: "[data-slot='sidebar-inset'] main div.mb-3 > div div:nth-of-type(2) span:nth-of-type(3)",
+    capsule: "[data-slot='sidebar-inset'] main .capsule-scroll [data-slot='button']",
     daysContainer: "[data-slot='sidebar-inset'] main div.relative.mt-8 > div:nth-of-type(2)",
     dayContainer: "[data-slot='sidebar-inset'] main div.relative.mt-8 > div:nth-of-type(2) > div.py-2 > div:nth-of-type(1)",
     dayNumber: "[data-slot='sidebar-inset'] main div.relative.mt-8 > div:nth-of-type(2) > div.py-2 > div:nth-of-type(1) > span span:first-child",
@@ -49,6 +50,21 @@ function readTimeText(selector: string, scopeElement: ParentNode = document): [s
     }
 
     return [text, true]
+}
+
+/**
+ * Returns the time a capsule of the page is worth, or null when it cannot be read.
+ * @param capsuleElement - a capsule of the page, followed by its time such as "7h" or "7h30"
+ */
+function readCapsuleMinutes(capsuleElement: Element): number | null {
+    const text = capsuleElement.nextElementSibling?.textContent.replace(/\s/g, "") ?? ""
+    const match = text.match(/^(\d+)h(\d{2})?$/)
+    if (!match) {
+        return null
+    }
+
+    const [, hours, minutes = "0"] = match
+    return Number(hours) * 60 + Number(minutes)
 }
 
 /**
@@ -152,10 +168,37 @@ export class Page {
         }
     }
 
-    /** Renders the expected bar and the gap. */
+    /** Renders the expected bar, the gap and the marks of the planned capsules. */
     render(options: PageRenderOptions): void {
         this.renderExpectedBar(options.plan, options.time)
         this.renderGap(options)
+        this.renderCapsuleMarks(options.plan)
+    }
+
+    /**
+     * Marks the first capsules of the page of each value, as many as the planned capsules of this value.
+     * @param plan - the plan of the month
+     */
+    private renderCapsuleMarks(plan: MonthPlan): void {
+        const shownCounts = new Map<number, number>()
+        let hasInvalidCapsule = false
+
+        for (const capsuleElement of document.querySelectorAll(SELECTORS.capsule)) {
+            const valueMinutes = readCapsuleMinutes(capsuleElement)
+            if (valueMinutes === null) {
+                hasInvalidCapsule = true
+                capsuleElement.classList.toggle("improved-attendance-capsule-planned", false)
+                continue
+            }
+
+            const rank = shownCounts.get(valueMinutes) ?? 0
+            shownCounts.set(valueMinutes, rank + 1)
+            capsuleElement.classList.toggle("improved-attendance-capsule-planned", plan.isCurrentMonth() && rank < plan.countPlannedCapsules(valueMinutes))
+        }
+
+        if (hasInvalidCapsule) {
+            console.warn(`${EXTENSION_NAME}: ${this.labels.WARNING_INVALID_PAGE_CAPSULES}`)
+        }
     }
 
     /**
@@ -303,10 +346,12 @@ export class Page {
     }
 
     /**
-     * Calls `onChange` each time the times of the month change, and returns a function that stops watching.
+     * Calls `onChange` each time the times of the month change, renders the marks of the planned capsules on each
+     * change of the page, and returns a function that stops watching.
+     * @param plan - the plan of the month
      * @param onChange - called with the new times of the month
      */
-    watch(onChange: (time: MonthTime) => void | Promise<void>): () => void {
+    watch(plan: MonthPlan, onChange: (time: MonthTime) => void | Promise<void>): () => void {
         let time = this.read()
 
         const stop = (error: unknown) => {
@@ -317,6 +362,8 @@ export class Page {
 
         const observer = new GuardedMutationObserver(() => {
             try {
+                this.renderCapsuleMarks(plan)
+
                 const newTime = this.read()
                 if (isSameTime(newTime, time)) { return }
 
