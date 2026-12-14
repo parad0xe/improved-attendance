@@ -2,6 +2,7 @@ import type { Labels } from "../labels"
 import { watch } from "../lib/guarded-mutation-observer"
 import type { Attendance, AttendanceCapsule } from "../models/attendance"
 import type { MonthPlan, MonthTime } from "../models/month-plan/month-plan"
+import type { CalendarElement } from "./components/calendar/calendar"
 import "./components/calendar/calendar"
 import type { CapsuleSelectorElement } from "./components/capsule-selector/capsule-selector"
 import "./components/capsule-selector/capsule-selector"
@@ -96,7 +97,7 @@ export class Settings {
     }
 
     /** Renders the plan of the month, and calls `onChange` after each change. */
-    render({ plan, attendance, onChange }: SettingsRenderOptions): void {
+    render(options: SettingsRenderOptions): void {
         this.settingsContainerElement?.remove()
         this.capsuleContainerElement = null
         this.capsuleSelectorElement = null
@@ -105,6 +106,22 @@ export class Settings {
         const settingsContainerElement = document.createElement("div")
         settingsContainerElement.className = "improved-attendance-settings-container"
 
+        const calendarElement = this.renderDays(settingsContainerElement, options)
+        const paceContainerElement = this.renderPace(settingsContainerElement, calendarElement, options)
+        if (options.plan.isCurrentMonth()) {
+            this.renderCapsules(paceContainerElement, options)
+        }
+
+        this.settingsContainerElement = settingsContainerElement
+        this.rootElement.prepend(settingsContainerElement)
+    }
+
+    /**
+     * Renders the calendar of the days of the plan, with its help, and returns the calendar.
+     * @param settingsContainerElement - the container of the settings
+     * @param options - the plan and the attendance of the month, and the callback of each change
+     */
+    private renderDays(settingsContainerElement: HTMLElement, { plan, attendance, onChange }: SettingsRenderOptions): CalendarElement {
         const daysContainerElement = document.createElement("div")
         daysContainerElement.className = "improved-attendance-settings-days-container"
         settingsContainerElement.append(daysContainerElement)
@@ -151,6 +168,16 @@ export class Settings {
             daysHelpButtonElement.setAttribute("aria-expanded", String(!daysHintElements[0].hidden))
         })
 
+        return calendarElement
+    }
+
+    /**
+     * Renders the pace of the plan, and returns its container.
+     * @param settingsContainerElement - the container of the settings
+     * @param calendarElement - the calendar to draw again when the time per day changes
+     * @param options - the plan of the month, and the callback of each change
+     */
+    private renderPace(settingsContainerElement: HTMLElement, calendarElement: CalendarElement, { plan, onChange }: SettingsRenderOptions): HTMLElement {
         const paceContainerElement = document.createElement("div")
         paceContainerElement.className = "improved-attendance-settings-pace-container"
         settingsContainerElement.append(paceContainerElement)
@@ -198,22 +225,26 @@ export class Settings {
         this.recommendedDailyTimeElement = recommendedDailyTimeElement
         dailyTimeColumnElement.append(recommendedDailyTimeElement)
 
-        if (plan.isCurrentMonth()) {
-            const capsuleContainerElement = document.createElement("div")
-            capsuleContainerElement.className = "improved-attendance-settings-column"
-            capsuleContainerElement.textContent = this.labels.SETTINGS_CAPSULES_TO_USE
-            this.capsuleContainerElement = capsuleContainerElement
-            paceContainerElement.append(capsuleContainerElement)
+        return paceContainerElement
+    }
 
-            const capsuleSelectorElement = document.createElement("improved-attendance-capsule-selector")
-            capsuleSelectorElement.addEventListener("change", onChange)
-            this.capsuleSelectorElement = capsuleSelectorElement
-            this.setCapsules(plan, attendance.availableCapsules)
-            capsuleContainerElement.append(capsuleSelectorElement)
-        }
+    /**
+     * Renders the selector of the capsules left to use.
+     * @param paceContainerElement - the container of the pace
+     * @param options - the plan and the attendance of the month, and the callback of each change
+     */
+    private renderCapsules(paceContainerElement: HTMLElement, { plan, attendance, onChange }: SettingsRenderOptions): void {
+        const capsuleContainerElement = document.createElement("div")
+        capsuleContainerElement.className = "improved-attendance-settings-column"
+        capsuleContainerElement.textContent = this.labels.SETTINGS_CAPSULES_TO_USE
+        this.capsuleContainerElement = capsuleContainerElement
+        paceContainerElement.append(capsuleContainerElement)
 
-        this.settingsContainerElement = settingsContainerElement
-        this.rootElement.prepend(settingsContainerElement)
+        const capsuleSelectorElement = document.createElement("improved-attendance-capsule-selector")
+        capsuleSelectorElement.addEventListener("change", onChange)
+        this.capsuleSelectorElement = capsuleSelectorElement
+        this.setCapsules(plan, attendance.availableCapsules)
+        capsuleContainerElement.append(capsuleSelectorElement)
     }
 
     /**

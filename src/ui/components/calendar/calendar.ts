@@ -8,7 +8,7 @@ import "../day-dialog/day-dialog"
 import CALENDAR_STYLE from "./calendar.css"
 
 /** The calendar of the plan of a month. */
-class CalendarElement extends HTMLElement {
+export class CalendarElement extends HTMLElement {
     #shadow: ShadowRoot
 
     #plan: MonthPlan | null
