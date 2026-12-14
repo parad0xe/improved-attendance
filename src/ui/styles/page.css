@@ -75,6 +75,7 @@
 
 [data-slot='button'].improved-attendance-capsule-planned {
     position: relative;
+    border-color: var(--improved-attendance-gap-capsule);
     outline: 1px solid var(--improved-attendance-gap-capsule);
 }
 [data-slot='button'].improved-attendance-capsule-planned:focus {
