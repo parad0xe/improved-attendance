@@ -33,23 +33,23 @@ interface PageRenderOptions {
 }
 
 /**
- * Returns the time shown by the element at `selector`, and whether it is found.
+ * Returns the time shown by the element at `selector`, or null when it cannot be read.
  * @param selector - the selector of an element that shows a time
  * @param scopeElement - the element that holds the element at `selector`
  */
-function readTimeText(selector: string, scopeElement: ParentNode = document): [string, boolean] {
+function readMinutes(selector: string, scopeElement: ParentNode = document): number | null {
     const element = scopeElement.querySelector(selector)
     if (!element) {
-        return ["00:00", false]
+        return null
     }
 
     const text = element.textContent.replace("+", "").trim()
 
     if (!/^\d{1,3}:\d{1,2}$/.test(text)) {
-        return ["00:00", false]
+        return null
     }
 
-    return [text, true]
+    return parseMinutes(text)
 }
 
 /**
@@ -116,13 +116,13 @@ export class Page {
 
     /** Returns the times of the month. */
     read(): MonthTime {
-        const [loggedMonthText, hasLoggedMonth] = readTimeText(SELECTORS.loggedMonth)
-        if (!hasLoggedMonth) {
+        const loggedMonthMinutes = readMinutes(SELECTORS.loggedMonth)
+        if (loggedMonthMinutes === null) {
             throw createError(this.labels.ERROR_LOGGED_MONTH_NOT_FOUND)
         }
 
-        const [monthGoalText, hasMonthGoal] = readTimeText(SELECTORS.monthGoal)
-        if (!hasMonthGoal) {
+        const monthGoalMinutes = readMinutes(SELECTORS.monthGoal)
+        if (monthGoalMinutes === null) {
             throw createError(this.labels.ERROR_MONTH_GOAL_NOT_FOUND)
         }
 
@@ -145,25 +145,21 @@ export class Page {
         const isTimerStarted = timerParts.length === 2
         const isLoggedToday = timerParts.length >= 1
 
-        const [runningSessionText, hasRunningSession] = isTimerStarted
-            ? readTimeText(SELECTORS.runningSession, todayContainerElement!)
-            : ["00:00", true]
-        if (!hasRunningSession) {
+        const runningSessionMinutes = isTimerStarted ? readMinutes(SELECTORS.runningSession, todayContainerElement!) : 0
+        if (runningSessionMinutes === null) {
             logWarning(this.labels.WARNING_RUNNING_SESSION_NOT_FOUND)
         }
 
-        const [loggedTodayText, hasLoggedToday] = isLoggedToday
-            ? readTimeText(SELECTORS.loggedToday, todayContainerElement!)
-            : ["00:00", true]
-        if (!hasLoggedToday) {
+        const loggedTodayMinutes = isLoggedToday ? readMinutes(SELECTORS.loggedToday, todayContainerElement!) : 0
+        if (loggedTodayMinutes === null) {
             logWarning(this.labels.WARNING_LOGGED_TODAY_NOT_FOUND)
         }
 
         return {
-            loggedMonthMinutes: parseMinutes(loggedMonthText),
-            monthGoalMinutes: parseMinutes(monthGoalText),
-            runningSessionMinutes: parseMinutes(runningSessionText),
-            loggedTodayMinutes: parseMinutes(loggedTodayText),
+            loggedMonthMinutes,
+            monthGoalMinutes,
+            runningSessionMinutes: runningSessionMinutes ?? 0,
+            loggedTodayMinutes: loggedTodayMinutes ?? 0,
             isSessionRunning: isTimerStarted,
         }
     }
