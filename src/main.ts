@@ -1,5 +1,5 @@
 import { getLabels, loadLang, type Labels } from "./labels"
-import { GuardedMutationObserver } from "./lib/guarded-mutation-observer"
+import { GuardedMutationObserver, watch } from "./lib/guarded-mutation-observer"
 import { logError, logWarning } from "./lib/log"
 import { Attendance } from "./models/attendance"
 import { MonthPlan, type MonthTime } from "./models/month-plan/month-plan"
@@ -39,13 +39,11 @@ interface StartMonthImprovementsOptions {
 function watchUrl(onChange: () => void, labels: Labels): void {
     let search = location.search
 
-    new GuardedMutationObserver(() => {
+    watch(document.body, () => {
         if (location.search === search) { return }
         search = location.search
         onChange()
-    }, () => {
-        logError(labels.ERROR_MUTATION_LOOP)
-    }).observe(document.body, { childList: true, subtree: true })
+    }, labels)
 }
 
 /**

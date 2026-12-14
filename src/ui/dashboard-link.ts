@@ -1,6 +1,5 @@
 import type { Labels } from "../labels"
-import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
-import { logError } from "../lib/log"
+import { watch } from "../lib/guarded-mutation-observer"
 
 const DASHBOARD_PATH = "/me"
 
@@ -41,9 +40,7 @@ export class DashboardLink {
             }
         }
         attach()
-        new GuardedMutationObserver(attach, () => {
-            logError(this.labels.ERROR_MUTATION_LOOP)
-        }).observe(document.body, { childList: true, subtree: true })
+        watch(document.body, attach, this.labels)
     }
 
     /**

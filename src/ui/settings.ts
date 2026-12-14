@@ -1,6 +1,5 @@
 import type { Labels } from "../labels"
-import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
-import { logError } from "../lib/log"
+import { watch } from "../lib/guarded-mutation-observer"
 import type { Attendance, AttendanceCapsule } from "../models/attendance"
 import type { MonthPlan, MonthTime } from "../models/month-plan/month-plan"
 import "./components/calendar/calendar"
@@ -93,9 +92,7 @@ export class Settings {
             }
         }
         attach()
-        new GuardedMutationObserver(attach, () => {
-            logError(this.labels.ERROR_MUTATION_LOOP)
-        }).observe(document.body, { childList: true, subtree: true })
+        watch(document.body, attach, this.labels)
     }
 
     /** Renders the plan of the month, and calls `onChange` after each change. */

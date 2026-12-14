@@ -1,6 +1,5 @@
 import type { Labels } from "../labels"
-import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
-import { logError } from "../lib/log"
+import { watch } from "../lib/guarded-mutation-observer"
 
 const SIDEBAR_STORAGE_KEY = "improved-attendance-sidebar-hidden"
 const UNLOCK_CLICKS = 5
@@ -89,9 +88,7 @@ export class SidebarToggle {
             this.render()
         }
         attach()
-        new GuardedMutationObserver(attach, () => {
-            logError(this.labels.ERROR_MUTATION_LOOP)
-        }).observe(document.body, { childList: true, subtree: true })
+        watch(document.body, attach, this.labels)
     }
 
     /** Renders the state of the sidebar on the page and on the button. */
