@@ -236,109 +236,144 @@ export class Page {
     }
 
     /** Renders the gap. */
-    private renderGap({ plan, time, attendance, isEndTodayShown }: PageRenderOptions): void {
+    private renderGap(options: PageRenderOptions): void {
+        const { plan, time } = options
         this.summaryElement.querySelector(".improved-attendance-gap-container")?.remove()
 
         if (time.loggedMonthMinutes >= plan.getGoalMinutes(time.monthGoalMinutes)) { return }
 
         this.summaryElement.classList.add("improved-attendance-summary")
 
-        const { start, end } = plan.getExpectedRange(time.monthGoalMinutes)
-        const loggedTotalMinutes = time.loggedMonthMinutes + time.runningSessionMinutes
-        const remainingTodayMinutes = plan.getRemainingTodayMinutes(time)
-
-        let expectedMinutes = null
-        if (loggedTotalMinutes < start) {
-            expectedMinutes = start
-        } else if (loggedTotalMinutes >= end || remainingTodayMinutes === 0) {
-            expectedMinutes = end
-        }
-
         const gapContainerElement = document.createElement("span")
         gapContainerElement.className = "improved-attendance-gap-container"
         this.summaryElement.prepend(gapContainerElement)
 
-        if (expectedMinutes !== null) {
-            const gapMinutes = loggedTotalMinutes - expectedMinutes
-            const isBonus = gapMinutes >= 0
-            const className = isBonus ? "improved-attendance-bonus" : "improved-attendance-missing"
-
-            const gapTodayContainerElement = document.createElement("span")
-            gapTodayContainerElement.className = "improved-attendance-gap-today-container"
-            gapContainerElement.append(gapTodayContainerElement)
-
-            const gapTodayValueElement = document.createElement("strong")
-            gapTodayValueElement.classList.add("improved-attendance-gap-value", className)
-            gapTodayValueElement.title = this.labels.GAP_EXPECTED(formatMinutes(expectedMinutes))
-            gapTodayValueElement.textContent = `${isBonus ? "+" : "-"}${formatMinutes(Math.abs(gapMinutes))}`
-            gapTodayContainerElement.append(gapTodayValueElement)
-
-            if (plan.dailyMinutes > 0) {
-                const formatDays = isBonus ? this.labels.GAP_BONUS_DAYS : this.labels.GAP_MISSING_DAYS
-                const gapTodayLabelElement = document.createElement("span")
-                gapTodayLabelElement.classList.add("improved-attendance-gap-label", className)
-                gapTodayLabelElement.textContent = formatDays(Math.abs(gapMinutes) / plan.dailyMinutes)
-                gapTodayContainerElement.append(gapTodayLabelElement)
-            }
-        }
-
-        if (remainingTodayMinutes > 0) {
-            const gapRemainingTodayContainerElement = document.createElement("span")
-            gapRemainingTodayContainerElement.className = "improved-attendance-gap-remaining-today-container"
-            gapContainerElement.append(gapRemainingTodayContainerElement)
-
-            const gapRemainingTodayValueElement = document.createElement("strong")
-            gapRemainingTodayValueElement.classList.add("improved-attendance-gap-value", "improved-attendance-in-progress")
-            gapRemainingTodayValueElement.textContent = formatMinutes(remainingTodayMinutes)
-            gapRemainingTodayContainerElement.append(gapRemainingTodayValueElement)
-
-            const gapRemainingTodayLabelElement = document.createElement("span")
-            gapRemainingTodayLabelElement.classList.add("improved-attendance-gap-label", "improved-attendance-in-progress")
-            gapRemainingTodayLabelElement.textContent = this.labels.GAP_REMAINING_TODAY
-            gapRemainingTodayContainerElement.append(gapRemainingTodayLabelElement)
-
-            const plannedTodayMinutes = plan.getPlannedDay(getSchoolToday().getDate())?.plannedMinutes ?? 0
-            const endTodayTimestamp = isEndTodayShown ? attendance.getEndTodayTimestamp(plannedTodayMinutes) : null
-            if (endTodayTimestamp !== null) {
-                const endTodayDate = new Date(endTodayTimestamp)
-                const endTodayTime = formatMinutes(endTodayDate.getHours() * 60 + endTodayDate.getMinutes())
-                const gapRemainingTodayEndElement = document.createElement("span")
-                gapRemainingTodayEndElement.classList.add("improved-attendance-gap-label", "improved-attendance-gap-end-today")
-                gapRemainingTodayEndElement.title = this.labels.GAP_END_TODAY(endTodayTime)
-                gapRemainingTodayEndElement.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`
-                gapRemainingTodayEndElement.append(endTodayTime)
-                gapRemainingTodayContainerElement.append(gapRemainingTodayEndElement)
-            }
-        }
-
+        this.renderGapToday(gapContainerElement, plan, time)
+        this.renderGapRemainingToday(gapContainerElement, options)
         if (plan.isCurrentMonth()) {
-            const monthEndMinutes = plan.getProjectedMinutes(time) - plan.getGoalMinutes(time.monthGoalMinutes)
-            const isMonthEndBonus = monthEndMinutes >= 0
-            const gapMonthEndContainerElement = document.createElement("span")
-            gapMonthEndContainerElement.className = "improved-attendance-gap-month-end-container"
-            gapContainerElement.append(gapMonthEndContainerElement)
-
-            const gapMonthEndLabelElement = document.createElement("span")
-            gapMonthEndLabelElement.className = "improved-attendance-gap-label"
-            gapMonthEndLabelElement.textContent = this.labels.GAP_MONTH_END
-            gapMonthEndContainerElement.append(gapMonthEndLabelElement)
-
-            const gapMonthEndValueElement = document.createElement("strong")
-            gapMonthEndValueElement.classList.add("improved-attendance-gap-value", isMonthEndBonus ? "improved-attendance-bonus" : "improved-attendance-missing")
-            gapMonthEndValueElement.textContent = `${isMonthEndBonus ? "+" : ""}${formatMinutes(monthEndMinutes)}`
-            gapMonthEndContainerElement.append(gapMonthEndValueElement)
-
-            if (plan.capsules.length > 0) {
-                const gapCapsuleContainerElement = document.createElement("span")
-                gapCapsuleContainerElement.className = "improved-attendance-gap-capsule-container"
-                gapContainerElement.append(gapCapsuleContainerElement)
-
-                const gapCapsuleLabelElement = document.createElement("span")
-                gapCapsuleLabelElement.classList.add("improved-attendance-gap-label", "improved-attendance-capsule")
-                gapCapsuleLabelElement.textContent = this.labels.GAP_CAPSULES_LEFT(plan.capsules.length, formatMinutes(plan.getCapsulesMinutes()))
-                gapCapsuleContainerElement.append(gapCapsuleLabelElement)
-            }
+            this.renderGapMonthEnd(gapContainerElement, plan, time)
+            this.renderGapCapsules(gapContainerElement, plan)
         }
+    }
+
+    /**
+     * Renders the gap with the time expected today, when it is reached or not started.
+     * @param gapContainerElement - the container of the gap
+     * @param plan - the plan of the month
+     * @param time - the times of the month
+     */
+    private renderGapToday(gapContainerElement: Element, plan: MonthPlan, time: MonthTime): void {
+        const { start, end } = plan.getExpectedRange(time.monthGoalMinutes)
+        const loggedTotalMinutes = time.loggedMonthMinutes + time.runningSessionMinutes
+
+        let expectedMinutes = null
+        if (loggedTotalMinutes < start) {
+            expectedMinutes = start
+        } else if (loggedTotalMinutes >= end || plan.getRemainingTodayMinutes(time) === 0) {
+            expectedMinutes = end
+        }
+        if (expectedMinutes === null) { return }
+
+        const gapMinutes = loggedTotalMinutes - expectedMinutes
+        const isBonus = gapMinutes >= 0
+        const className = isBonus ? "improved-attendance-bonus" : "improved-attendance-missing"
+
+        const gapTodayContainerElement = document.createElement("span")
+        gapTodayContainerElement.className = "improved-attendance-gap-today-container"
+        gapContainerElement.append(gapTodayContainerElement)
+
+        const gapTodayValueElement = document.createElement("strong")
+        gapTodayValueElement.classList.add("improved-attendance-gap-value", className)
+        gapTodayValueElement.title = this.labels.GAP_EXPECTED(formatMinutes(expectedMinutes))
+        gapTodayValueElement.textContent = `${isBonus ? "+" : "-"}${formatMinutes(Math.abs(gapMinutes))}`
+        gapTodayContainerElement.append(gapTodayValueElement)
+
+        if (plan.dailyMinutes > 0) {
+            const formatDays = isBonus ? this.labels.GAP_BONUS_DAYS : this.labels.GAP_MISSING_DAYS
+            const gapTodayLabelElement = document.createElement("span")
+            gapTodayLabelElement.classList.add("improved-attendance-gap-label", className)
+            gapTodayLabelElement.textContent = formatDays(Math.abs(gapMinutes) / plan.dailyMinutes)
+            gapTodayContainerElement.append(gapTodayLabelElement)
+        }
+    }
+
+    /**
+     * Renders the planned time left to log today, and when it ends during a session.
+     * @param gapContainerElement - the container of the gap
+     * @param options - the plan, the times and the attendance of the month
+     */
+    private renderGapRemainingToday(gapContainerElement: Element, { plan, time, attendance, isEndTodayShown }: PageRenderOptions): void {
+        const remainingTodayMinutes = plan.getRemainingTodayMinutes(time)
+        if (remainingTodayMinutes === 0) { return }
+
+        const gapRemainingTodayContainerElement = document.createElement("span")
+        gapRemainingTodayContainerElement.className = "improved-attendance-gap-remaining-today-container"
+        gapContainerElement.append(gapRemainingTodayContainerElement)
+
+        const gapRemainingTodayValueElement = document.createElement("strong")
+        gapRemainingTodayValueElement.classList.add("improved-attendance-gap-value", "improved-attendance-in-progress")
+        gapRemainingTodayValueElement.textContent = formatMinutes(remainingTodayMinutes)
+        gapRemainingTodayContainerElement.append(gapRemainingTodayValueElement)
+
+        const gapRemainingTodayLabelElement = document.createElement("span")
+        gapRemainingTodayLabelElement.classList.add("improved-attendance-gap-label", "improved-attendance-in-progress")
+        gapRemainingTodayLabelElement.textContent = this.labels.GAP_REMAINING_TODAY
+        gapRemainingTodayContainerElement.append(gapRemainingTodayLabelElement)
+
+        const plannedTodayMinutes = plan.getPlannedDay(getSchoolToday().getDate())?.plannedMinutes ?? 0
+        const endTodayTimestamp = isEndTodayShown ? attendance.getEndTodayTimestamp(plannedTodayMinutes) : null
+        if (endTodayTimestamp !== null) {
+            const endTodayDate = new Date(endTodayTimestamp)
+            const endTodayTime = formatMinutes(endTodayDate.getHours() * 60 + endTodayDate.getMinutes())
+            const gapRemainingTodayEndElement = document.createElement("span")
+            gapRemainingTodayEndElement.classList.add("improved-attendance-gap-label", "improved-attendance-gap-end-today")
+            gapRemainingTodayEndElement.title = this.labels.GAP_END_TODAY(endTodayTime)
+            gapRemainingTodayEndElement.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`
+            gapRemainingTodayEndElement.append(endTodayTime)
+            gapRemainingTodayContainerElement.append(gapRemainingTodayEndElement)
+        }
+    }
+
+    /**
+     * Renders the gap at the end of the month when the plan is followed.
+     * @param gapContainerElement - the container of the gap
+     * @param plan - the plan of the month
+     * @param time - the times of the month
+     */
+    private renderGapMonthEnd(gapContainerElement: Element, plan: MonthPlan, time: MonthTime): void {
+        const monthEndMinutes = plan.getProjectedMinutes(time) - plan.getGoalMinutes(time.monthGoalMinutes)
+        const isMonthEndBonus = monthEndMinutes >= 0
+        const gapMonthEndContainerElement = document.createElement("span")
+        gapMonthEndContainerElement.className = "improved-attendance-gap-month-end-container"
+        gapContainerElement.append(gapMonthEndContainerElement)
+
+        const gapMonthEndLabelElement = document.createElement("span")
+        gapMonthEndLabelElement.className = "improved-attendance-gap-label"
+        gapMonthEndLabelElement.textContent = this.labels.GAP_MONTH_END
+        gapMonthEndContainerElement.append(gapMonthEndLabelElement)
+
+        const gapMonthEndValueElement = document.createElement("strong")
+        gapMonthEndValueElement.classList.add("improved-attendance-gap-value", isMonthEndBonus ? "improved-attendance-bonus" : "improved-attendance-missing")
+        gapMonthEndValueElement.textContent = `${isMonthEndBonus ? "+" : ""}${formatMinutes(monthEndMinutes)}`
+        gapMonthEndContainerElement.append(gapMonthEndValueElement)
+    }
+
+    /**
+     * Renders the planned capsules left to use.
+     * @param gapContainerElement - the container of the gap
+     * @param plan - the plan of the month
+     */
+    private renderGapCapsules(gapContainerElement: Element, plan: MonthPlan): void {
+        if (plan.capsules.length === 0) { return }
+
+        const gapCapsuleContainerElement = document.createElement("span")
+        gapCapsuleContainerElement.className = "improved-attendance-gap-capsule-container"
+        gapContainerElement.append(gapCapsuleContainerElement)
+
+        const gapCapsuleLabelElement = document.createElement("span")
+        gapCapsuleLabelElement.classList.add("improved-attendance-gap-label", "improved-attendance-capsule")
+        gapCapsuleLabelElement.textContent = this.labels.GAP_CAPSULES_LEFT(plan.capsules.length, formatMinutes(plan.getCapsulesMinutes()))
+        gapCapsuleContainerElement.append(gapCapsuleLabelElement)
     }
 
     /**
