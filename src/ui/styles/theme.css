@@ -17,6 +17,9 @@
     --improved-attendance-past-day-text: #a1a1aa;
     --improved-attendance-manual-day-dot: #754716;
     --improved-attendance-day-time: #878c49;
+    --improved-attendance-capsule-planned-background: #a77bff33;
+    --improved-attendance-capsule-planned-border: #a77bff80;
+    --improved-attendance-capsule-planned-text: #5b21b6;
 }
 
 html.dark {
@@ -38,4 +41,7 @@ html.dark {
     --improved-attendance-past-day-text: oklch(100% 0 0 / 30%);
     --improved-attendance-manual-day-dot: #754716;
     --improved-attendance-day-time: #878c49;
+    --improved-attendance-capsule-planned-background: #a77bff33;
+    --improved-attendance-capsule-planned-border: #a77bff80;
+    --improved-attendance-capsule-planned-text: #ddd6fe;
 }

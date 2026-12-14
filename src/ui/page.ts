@@ -289,14 +289,14 @@ export class Page {
             gapMonthEndValueElement.textContent = `${isMonthEndBonus ? "+" : ""}${formatMinutes(monthEndMinutes)}`
             gapMonthEndContainerElement.append(gapMonthEndValueElement)
 
-            if (plan.capsules > 0) {
+            if (plan.capsules.length > 0) {
                 const gapCapsuleContainerElement = document.createElement("span")
                 gapCapsuleContainerElement.className = "improved-attendance-gap-capsule-container"
                 gapContainerElement.append(gapCapsuleContainerElement)
 
                 const gapCapsuleLabelElement = document.createElement("span")
                 gapCapsuleLabelElement.classList.add("improved-attendance-gap-label", "improved-attendance-capsule")
-                gapCapsuleLabelElement.textContent = this.labels.GAP_CAPSULES_LEFT(plan.capsules)
+                gapCapsuleLabelElement.textContent = this.labels.GAP_CAPSULES_LEFT(plan.capsules.length, formatMinutes(plan.getCapsulesMinutes()))
                 gapCapsuleContainerElement.append(gapCapsuleLabelElement)
             }
         }

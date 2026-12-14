@@ -21,7 +21,7 @@ export interface Labels {
     GAP_REMAINING_TODAY: string
     GAP_END_TODAY: (time: string) => string
     GAP_MONTH_END: string
-    GAP_CAPSULES_LEFT: (count: number) => string
+    GAP_CAPSULES_LEFT: (count: number, time: string) => string
     GAP_UNAVAILABLE: string
 
     /** The weekdays, from Monday. */
@@ -58,6 +58,7 @@ export interface Labels {
     WARNING_INVALID_PRESENCES: string
     WARNING_PRESENCES_OUTDATED: string
     WARNING_CAPSULES_NOT_FOUND: string
+    WARNING_INVALID_CAPSULES: string
 }
 
 const LABELS: Record<string, Labels> = {
@@ -82,7 +83,7 @@ const LABELS: Record<string, Labels> = {
         GAP_REMAINING_TODAY: "restant aujourd'hui",
         GAP_END_TODAY: (time) => `fin à ${time}`,
         GAP_MONTH_END: "fin du mois",
-        GAP_CAPSULES_LEFT: (count) => `${count} ${count > 1 ? "capsules" : "capsule"} à poser`,
+        GAP_CAPSULES_LEFT: (count, time) => `${count} ${count > 1 ? "capsules" : "capsule"} à poser (${time})`,
         GAP_UNAVAILABLE: "écart indisponible",
 
         CALENDAR_WEEKDAYS: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
@@ -124,6 +125,7 @@ const LABELS: Record<string, Labels> = {
         WARNING_INVALID_PRESENCES: "certaines présences sont illisibles, les données reçues ont peut-être changé",
         WARNING_PRESENCES_OUTDATED: "les présences ne correspondent pas à la session en cours, les données reçues ont peut-être changé",
         WARNING_CAPSULES_NOT_FOUND: "impossible de trouver les capsules disponibles, les données reçues ont peut-être changé",
+        WARNING_INVALID_CAPSULES: "certaines capsules sont illisibles, les données reçues ont peut-être changé",
     },
     en: {
         SETTINGS_THEME: "Theme",
@@ -146,7 +148,7 @@ const LABELS: Record<string, Labels> = {
         GAP_REMAINING_TODAY: "remaining today",
         GAP_END_TODAY: (time) => `ends at ${time}`,
         GAP_MONTH_END: "month end",
-        GAP_CAPSULES_LEFT: (count) => `${count} ${count > 1 ? "capsules" : "capsule"} to use`,
+        GAP_CAPSULES_LEFT: (count, time) => `${count} ${count > 1 ? "capsules" : "capsule"} to use (${time})`,
         GAP_UNAVAILABLE: "gap unavailable",
 
         CALENDAR_WEEKDAYS: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
@@ -188,6 +190,7 @@ const LABELS: Record<string, Labels> = {
         WARNING_INVALID_PRESENCES: "some presences cannot be read, the received data may have changed",
         WARNING_PRESENCES_OUTDATED: "the presences do not match the running session, the received data may have changed",
         WARNING_CAPSULES_NOT_FOUND: "cannot find the available capsules, the received data may have changed",
+        WARNING_INVALID_CAPSULES: "some capsules cannot be read, the received data may have changed",
     },
 }
 

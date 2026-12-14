@@ -1,9 +1,11 @@
 import { EXTENSION_NAME } from "../constants"
 import type { Labels } from "../labels"
 import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
-import type { Attendance } from "../models/attendance"
+import type { Attendance, AttendanceCapsule } from "../models/attendance"
 import type { MonthPlan, MonthTime } from "../models/month-plan/month-plan"
 import "./components/calendar/calendar"
+import type { CapsuleSelectorElement } from "./components/capsule-selector/capsule-selector"
+import "./components/capsule-selector/capsule-selector"
 import type {
     RecommendedDailyTimeElement
 } from "./components/recommended-daily-time/recommended-daily-time"
@@ -38,8 +40,10 @@ export class Settings {
     private readonly labels: Labels
 
     private readonly themeSwitchElement: HTMLElement
-    /** The input of the planned capsules. */
-    private capsulesInputElement: HTMLInputElement | null
+    /** The container of the capsules left to use. */
+    private capsuleContainerElement: HTMLElement | null
+    /** The selector of the capsules left to use. */
+    private capsuleSelectorElement: CapsuleSelectorElement | null
     /** The number of days with planned time. */
     private plannedDaysElement: HTMLElement | null
     /** The time to log on each planned day to reach the goal. */
@@ -55,7 +59,8 @@ export class Settings {
         this.labels = labels
 
         this.themeSwitchElement = themeSwitchElement
-        this.capsulesInputElement = null
+        this.capsuleContainerElement = null
+        this.capsuleSelectorElement = null
         this.plannedDaysElement = null
         this.recommendedDailyTimeElement = null
         this.settingsContainerElement = null
@@ -96,7 +101,8 @@ export class Settings {
     /** Renders the plan of the month, and calls `onChange` after each change. */
     render({ plan, attendance, onChange }: SettingsRenderOptions): void {
         this.settingsContainerElement?.remove()
-        this.capsulesInputElement = null
+        this.capsuleContainerElement = null
+        this.capsuleSelectorElement = null
         this.plannedDaysElement = null
 
         const settingsContainerElement = document.createElement("div")
@@ -196,29 +202,17 @@ export class Settings {
         dailyTimeColumnElement.append(recommendedDailyTimeElement)
 
         if (plan.isCurrentMonth()) {
-            const capsulesRowElement = document.createElement("label")
-            capsulesRowElement.className = "improved-attendance-settings-row"
-            capsulesRowElement.textContent = this.labels.SETTINGS_CAPSULES_TO_USE
-            paceContainerElement.append(capsulesRowElement)
+            const capsuleContainerElement = document.createElement("div")
+            capsuleContainerElement.className = "improved-attendance-settings-column"
+            capsuleContainerElement.textContent = this.labels.SETTINGS_CAPSULES_TO_USE
+            this.capsuleContainerElement = capsuleContainerElement
+            paceContainerElement.append(capsuleContainerElement)
 
-            const capsulesInputElement = document.createElement("input")
-            capsulesInputElement.type = "number"
-            capsulesInputElement.min = "0"
-            capsulesInputElement.step = "1"
-            this.capsulesInputElement = capsulesInputElement
+            const capsuleSelectorElement = document.createElement("improved-attendance-capsule-selector")
+            capsuleSelectorElement.addEventListener("change", onChange)
+            this.capsuleSelectorElement = capsuleSelectorElement
             this.setCapsules(plan, attendance.availableCapsules)
-            capsulesRowElement.append(capsulesInputElement)
-
-            capsulesInputElement.addEventListener("change", () => {
-                const capsules = capsulesInputElement.valueAsNumber
-                if (!Number.isInteger(capsules) || capsules < 0) {
-                    capsulesInputElement.value = String(plan.capsules)
-                    return
-                }
-                plan.capsules = Math.min(capsules, Number(capsulesInputElement.max))
-                capsulesInputElement.value = String(plan.capsules)
-                onChange()
-            })
+            capsuleContainerElement.append(capsuleSelectorElement)
         }
 
         this.settingsContainerElement = settingsContainerElement
@@ -226,14 +220,14 @@ export class Settings {
     }
 
     /**
-     * Renders the planned capsules of `plan`.
+     * Renders the capsules left to use, and the planned ones of `plan`.
      * @param plan - the plan of the month
-     * @param availableCapsules - the number of capsules left to use
+     * @param availableCapsules - the capsules left to use
      */
-    setCapsules(plan: MonthPlan, availableCapsules: number): void {
-        if (!this.capsulesInputElement) { return }
-        this.capsulesInputElement.max = String(availableCapsules)
-        this.capsulesInputElement.value = String(plan.capsules)
+    setCapsules(plan: MonthPlan, availableCapsules: AttendanceCapsule[]): void {
+        if (!this.capsuleContainerElement || !this.capsuleSelectorElement) { return }
+        this.capsuleContainerElement.hidden = availableCapsules.length === 0
+        this.capsuleSelectorElement.render(plan, availableCapsules)
     }
 
     /**
