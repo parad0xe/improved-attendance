@@ -1,6 +1,6 @@
-import { EXTENSION_NAME } from "../constants"
 import type { Labels } from "../labels"
 import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
+import { logError } from "../lib/log"
 import type { Attendance, AttendanceCapsule } from "../models/attendance"
 import type { MonthPlan, MonthTime } from "../models/month-plan/month-plan"
 import "./components/calendar/calendar"
@@ -94,7 +94,7 @@ export class Settings {
         }
         attach()
         new GuardedMutationObserver(attach, () => {
-            console.error(`${EXTENSION_NAME}: ${this.labels.ERROR_MUTATION_LOOP}`)
+            logError(this.labels.ERROR_MUTATION_LOOP)
         }).observe(document.body, { childList: true, subtree: true })
     }
 

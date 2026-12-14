@@ -1,6 +1,6 @@
-import { EXTENSION_NAME } from "../constants"
 import type { Labels } from "../labels"
 import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
+import { logError } from "../lib/log"
 
 const THEME_STORAGE_KEY = "improved-attendance-theme"
 
@@ -76,7 +76,7 @@ export class ThemeSwitch {
     mount(): void {
         this.render()
         new GuardedMutationObserver(() => this.render(), () => {
-            console.error(`${EXTENSION_NAME}: ${this.labels.ERROR_MUTATION_LOOP}`)
+            logError(this.labels.ERROR_MUTATION_LOOP)
         }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
     }
 

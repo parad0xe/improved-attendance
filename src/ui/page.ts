@@ -1,6 +1,6 @@
-import { EXTENSION_NAME } from "../constants"
 import type { Labels } from "../labels"
 import { GuardedMutationObserver } from "../lib/guarded-mutation-observer"
+import { createError, logWarning } from "../lib/log"
 import { formatMinutes, parseMinutes } from "../lib/time"
 import { getSchoolToday, type Attendance } from "../models/attendance"
 import type { MonthPlan, MonthTime } from "../models/month-plan/month-plan"
@@ -97,13 +97,13 @@ export class Page {
 
         const summaryElement = document.querySelector(SELECTORS.summary)
         if (!summaryElement) {
-            throw new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_SUMMARY_NOT_FOUND}`)
+            throw createError(this.labels.ERROR_SUMMARY_NOT_FOUND)
         }
         this.summaryElement = summaryElement
 
         const progressTrackElement = document.querySelector(SELECTORS.progressTrack)
         if (!progressTrackElement) {
-            throw new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_PROGRESS_BAR_NOT_FOUND}`)
+            throw createError(this.labels.ERROR_PROGRESS_BAR_NOT_FOUND)
         }
         this.progressTrackElement = progressTrackElement
     }
@@ -118,22 +118,22 @@ export class Page {
     read(): MonthTime {
         const [loggedMonthText, hasLoggedMonth] = readTimeText(SELECTORS.loggedMonth)
         if (!hasLoggedMonth) {
-            throw new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_LOGGED_MONTH_NOT_FOUND}`)
+            throw createError(this.labels.ERROR_LOGGED_MONTH_NOT_FOUND)
         }
 
         const [monthGoalText, hasMonthGoal] = readTimeText(SELECTORS.monthGoal)
         if (!hasMonthGoal) {
-            throw new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_MONTH_GOAL_NOT_FOUND}`)
+            throw createError(this.labels.ERROR_MONTH_GOAL_NOT_FOUND)
         }
 
         if (!document.querySelector(SELECTORS.daysContainer)) {
-            throw new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_DAY_LIST_NOT_FOUND}`)
+            throw createError(this.labels.ERROR_DAY_LIST_NOT_FOUND)
         }
 
         const dayNumberElements = Array.from(document.querySelectorAll(SELECTORS.dayNumber))
         const validDayNumberElements = dayNumberElements.filter((element) => /^\d{1,2}$/.test(element.textContent.trim()))
         if (validDayNumberElements.length < dayNumberElements.length) {
-            console.warn(`${EXTENSION_NAME}: ${this.labels.WARNING_INVALID_DAYS}`)
+            logWarning(this.labels.WARNING_INVALID_DAYS)
         }
 
         const today = getSchoolToday().getDate()
@@ -149,14 +149,14 @@ export class Page {
             ? readTimeText(SELECTORS.runningSession, todayContainerElement!)
             : ["00:00", true]
         if (!hasRunningSession) {
-            console.warn(`${EXTENSION_NAME}: ${this.labels.WARNING_RUNNING_SESSION_NOT_FOUND}`)
+            logWarning(this.labels.WARNING_RUNNING_SESSION_NOT_FOUND)
         }
 
         const [loggedTodayText, hasLoggedToday] = isLoggedToday
             ? readTimeText(SELECTORS.loggedToday, todayContainerElement!)
             : ["00:00", true]
         if (!hasLoggedToday) {
-            console.warn(`${EXTENSION_NAME}: ${this.labels.WARNING_LOGGED_TODAY_NOT_FOUND}`)
+            logWarning(this.labels.WARNING_LOGGED_TODAY_NOT_FOUND)
         }
 
         return {
@@ -197,7 +197,7 @@ export class Page {
         }
 
         if (hasInvalidCapsule) {
-            console.warn(`${EXTENSION_NAME}: ${this.labels.WARNING_INVALID_PAGE_CAPSULES}`)
+            logWarning(this.labels.WARNING_INVALID_PAGE_CAPSULES)
         }
     }
 
@@ -373,7 +373,7 @@ export class Page {
                 stop(error)
             }
         }, () => {
-            stop(new Error(`${EXTENSION_NAME}: ${this.labels.ERROR_MUTATION_LOOP}`))
+            stop(createError(this.labels.ERROR_MUTATION_LOOP))
         })
         observer.observe(document.querySelector(SELECTORS.main)!, { childList: true, subtree: true, characterData: true })
         return () => observer.disconnect()

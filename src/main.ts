@@ -1,6 +1,6 @@
-import { EXTENSION_NAME } from "./constants"
 import { getLabels, loadLang, type Labels } from "./labels"
 import { GuardedMutationObserver } from "./lib/guarded-mutation-observer"
+import { logError, logWarning } from "./lib/log"
 import { Attendance } from "./models/attendance"
 import { MonthPlan, type MonthTime } from "./models/month-plan/month-plan"
 import PAGE_STYLE from "./ui/styles/page.css"
@@ -44,7 +44,7 @@ function watchUrl(onChange: () => void, labels: Labels): void {
         search = location.search
         onChange()
     }, () => {
-        console.error(`${EXTENSION_NAME}: ${labels.ERROR_MUTATION_LOOP}`)
+        logError(labels.ERROR_MUTATION_LOOP)
     }).observe(document.body, { childList: true, subtree: true })
 }
 
@@ -67,7 +67,7 @@ function waitForHydration(labels: Labels): Promise<void> {
             observer.disconnect()
             resolve()
         }, () => {
-            console.error(`${EXTENSION_NAME}: ${labels.ERROR_MUTATION_LOOP}`)
+            logError(labels.ERROR_MUTATION_LOOP)
         })
         observer.observe(document.body, { childList: true, subtree: true })
     })
@@ -126,7 +126,7 @@ async function startMonthImprovements({ settings, labels, isOutdated }: StartMon
         if (time.isSessionRunning === attendance.hasRunningPresence()) {
             presenceFetchCount = 0
         } else if (isPresenceFetchNeeded && presenceFetchCount === PRESENCE_FETCH_LIMIT) {
-            console.warn(`${EXTENSION_NAME}: ${labels.WARNING_PRESENCES_OUTDATED}`)
+            logWarning(labels.WARNING_PRESENCES_OUTDATED)
         }
 
         if (isGoalChanged) {
