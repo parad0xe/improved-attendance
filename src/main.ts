@@ -9,7 +9,6 @@ import SIDEBAR_TOGGLE_STYLE from "./ui/styles/sidebar-toggle.css"
 import SITE_DARK_STYLE from "./ui/styles/site-dark.css"
 import THEME_STYLE from "./ui/styles/theme.css"
 import THEME_SWITCH_STYLE from "./ui/styles/theme-switch.css"
-import { DashboardLink } from "./ui/dashboard-link"
 import { Page } from "./ui/page"
 import { Settings } from "./ui/settings"
 import { SidebarToggle } from "./ui/sidebar-toggle"
@@ -151,7 +150,6 @@ function main(): void {
     themeSwitch.mount()
 
     const sidebarToggle = new SidebarToggle(labels)
-    const dashboardLink = new DashboardLink(labels)
 
     const settings = new Settings({ lang, labels, themeSwitchElement: themeSwitch.rootElement })
     let isSettingsMounted = false
@@ -188,9 +186,8 @@ function main(): void {
     waitForHydration(labels).then(() => {
         restartMonthImprovements()
         watchUrl(restartMonthImprovements, labels)
-        // Mounted once the site is hydrated, as they go into its header and its sidebar.
+        // Mounted once the site is hydrated, as the button goes into its header.
         sidebarToggle.mount()
-        dashboardLink.mount()
     })
 }
 
